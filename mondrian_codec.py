@@ -73,8 +73,32 @@ def _quad_leaves(tl, tr, br, bl, st: int):
     return [(tl, mt, mc, ml), (mt, tr, mr, mc), (ml, mc, mb, bl), (mc, mr, br, mb)]
 
 
-def _internal_slopes(max_slope_deg: float, seed: int = 2026) -> Tuple[List[float], List[float]]:
-    """Deterministic small per-line slopes in [-max_slope_deg, +max_slope_deg] for 5 V and 5 H lines."""
+def _internal_slopes(
+    max_slope_deg: float,
+    seed: int = 2026,
+    slope_mode: str = "continuous",
+    slope_bits: List[int] | None = None,
+) -> Tuple[List[float], List[float]]:
+    """Per-line slopes in deg for 5 internal V and 5 internal H lines (outer frame stays 0 deg).
+
+    slope_mode:
+      - "continuous": uniform random in [-max_slope_deg, +max_slope_deg]
+      - "mixed": deterministic mix of 0 deg (orthogonal) and +-4.5 / +-6.0 deg lines
+      - "data": encodes 10 bits (5 V + 5 H) into {-5.0 deg, +5.0 deg} (or {-max, +max})
+    """
+    if slope_mode == "data":
+        if slope_bits is None or len(slope_bits) < 10:
+            raise ValueError("slope_mode='data' requires 10 slope_bits")
+        ang = min(abs(max_slope_deg) if abs(max_slope_deg) > 1e-6 else 3.5, 4.0)
+        vx = [0.0] + [(-ang if slope_bits[i] == 0 else ang) for i in range(5)] + [0.0]
+        hy = [0.0] + [(-ang if slope_bits[5 + i] == 0 else ang) for i in range(5)] + [0.0]
+        return vx, hy
+    if slope_mode == "mixed":
+        palette = [0.0, 0.0, -3.0, 3.0, -4.5, 4.5, 0.0]
+        rng = np.random.default_rng(seed)
+        vx = [0.0] + [float(palette[int(i)]) for i in rng.integers(0, len(palette), size=5)] + [0.0]
+        hy = [0.0] + [float(palette[int(i)]) for i in rng.integers(0, len(palette), size=5)] + [0.0]
+        return vx, hy
     if abs(max_slope_deg) < 1e-6:
         return [0.0] * 7, [0.0] * 7
     rng = np.random.default_rng(seed)
@@ -88,6 +112,7 @@ def encode_bits_mondrian(
     size: int = 512,
     max_slope_deg: float = 4.0,
     slope_seed: int = 2026,
+    slope_mode: str = "continuous",
 ) -> Image.Image:
     """Encode 127 bits into a hierarchical Mondrian composition with slanted internal grid lines."""
     if len(bits) > 128:
@@ -96,8 +121,17 @@ def encode_bits_mondrian(
 
     col_bits = padded[0:3]
     row_bits = padded[3:6]
+    if slope_mode == "data":
+        slope_bits = padded[6:16]
+        sub_offset = 16
+        color_offset = 52
+    else:
+        slope_bits = None
+        sub_offset = 6
+        color_offset = 42
+
     sub_types = [
-        (1 if padded[6 + i] == 0 else 2) if i < 20 else (0 if padded[6 + i] == 0 else 3)
+        (1 if padded[sub_offset + i] == 0 else 2) if i < 20 else (0 if padded[sub_offset + i] == 0 else 3)
         for i in range(36)
     ]
 
@@ -110,7 +144,12 @@ def encode_bits_mondrian(
     ys = [margin + f * span for f in _splits_6x6_from_bits(row_bits)]
 
     # Clamp max_slope_deg so adjacent lines never cross (half-span * tan(theta) <= 0.036 * span)
-    v_angles, h_angles = _internal_slopes(min(abs(max_slope_deg), 6.5), seed=slope_seed)
+    v_angles, h_angles = _internal_slopes(
+        min(abs(max_slope_deg), 6.5),
+        seed=slope_seed,
+        slope_mode=slope_mode,
+        slope_bits=slope_bits,
+    )
     v_lines = []
     for c in range(7):
         dx = 0.5 * span * math.tan(math.radians(v_angles[c]))
@@ -123,7 +162,7 @@ def encode_bits_mondrian(
     # Grid intersection vertices (7 x 7)
     pts = [[_line_intersect(v_lines[c][0], v_lines[c][1], h_lines[r][0], h_lines[r][1]) for c in range(7)] for r in range(7)]
 
-    color_bits = padded[42:]
+    color_bits = padded[color_offset:]
     c_idx = 0
     sub_lines = []
     for idx in range(36):
@@ -160,7 +199,11 @@ def encode_bits_mondrian(
 
 
 def encode_message_mondrian(
-    msg: str, size: int = 512, max_slope_deg: float = 4.0, slope_seed: int = 2026
+    msg: str,
+    size: int = 512,
+    max_slope_deg: float = 4.0,
+    slope_seed: int = 2026,
+    slope_mode: str = "continuous",
 ) -> Tuple[Image.Image, List[int]]:
     raw = msg.encode("utf-8")
     if len(raw) > 11:
@@ -171,7 +214,9 @@ def encode_message_mondrian(
             msg_bits.append((byte >> b) & 1)
     msg_bits.extend([0] * (92 - len(msg_bits)))
     cw = bch127_92_encode(msg_bits)
-    return encode_bits_mondrian(cw, size=size, max_slope_deg=max_slope_deg, slope_seed=slope_seed), cw
+    return encode_bits_mondrian(
+        cw, size=size, max_slope_deg=max_slope_deg, slope_seed=slope_seed, slope_mode=slope_mode
+    ), cw
 
 
 def _find_quad_corners(arr: np.ndarray) -> np.ndarray | None:
@@ -219,6 +264,12 @@ def _find_slanted_coarse_lines(dark: np.ndarray, axis: int) -> List[Tuple[Tuple[
     H, W = dark.shape
     L = W if axis == 0 else H
     S = H if axis == 0 else W
+    # 3-px thick dark score favors coarse lines (~7 px) over thinner sub-lines (~4 px)
+    df = dark.astype(np.float32)
+    if axis == 0:
+        thick = (df + np.roll(df, 1, axis=1) + np.roll(df, -1, axis=1) + np.roll(df, 2, axis=1) + np.roll(df, -2, axis=1)) / 5.0
+    else:
+        thick = (df + np.roll(df, 1, axis=0) + np.roll(df, -1, axis=0) + np.roll(df, 2, axis=0) + np.roll(df, -2, axis=0)) / 5.0
     ts = np.linspace(0.08, 0.92, 43)
     ys = ts * (S - 1)
     y_rel = ys - 0.5 * (S - 1)
@@ -244,7 +295,7 @@ def _find_slanted_coarse_lines(dark: np.ndarray, axis: int) -> List[Tuple[Tuple[
         for tn in tans:
             # coords shape: (len(xs_cand), len(ys))
             coords = np.clip(np.round(xs_cand[:, None] + y_rel[None, :] * tn).astype(int), 0, L - 1)
-            scores = np.mean(dark[yi[None, :], coords] if axis == 0 else dark[coords, yi[None, :]], axis=1)
+            scores = np.mean(thick[yi[None, :], coords] if axis == 0 else thick[coords, yi[None, :]], axis=1)
             idx = int(np.argmax(scores))
             if float(scores[idx]) > best_score:
                 best_score = float(scores[idx])
@@ -300,7 +351,9 @@ def _line_dark_score(dark: np.ndarray, p0: Tuple[float, float], p1: Tuple[float,
     return best
 
 
-def decode_bits_mondrian(img: Image.Image, n_bits: int = 127, target_size: int = 512) -> List[int]:
+def decode_bits_mondrian(
+    img: Image.Image, n_bits: int = 127, target_size: int = 512, slope_mode: str = "continuous"
+) -> List[int]:
     rect = _rectify_mondrian(img, target_size=target_size)
     arr = np.array(rect, dtype=np.float32)
 
@@ -320,6 +373,16 @@ def decode_bits_mondrian(img: Image.Image, n_bits: int = 127, target_size: int =
     row_heights = [y_mids[i + 1] - y_mids[i] for i in range(6)]
     col_bits = [0 if col_widths[2 * i] < col_widths[2 * i + 1] else 1 for i in range(3)]
     row_bits = [0 if row_heights[2 * i] < row_heights[2 * i + 1] else 1 for i in range(3)]
+
+    slope_bits: List[int] = []
+    if slope_mode == "data":
+        # Recover 5 V + 5 H internal line slope signs (< 0 deg -> 0, >= 0 deg -> 1)
+        for c in range(1, 6):
+            dx = v_lines[c][1][0] - v_lines[c][0][0]
+            slope_bits.append(0 if dx < 0.0 else 1)
+        for r in range(1, 6):
+            dy = h_lines[r][1][1] - h_lines[r][0][1]
+            slope_bits.append(0 if dy < 0.0 else 1)
 
     # 2. Detect cell subdivisions & sample leaf quad RGBs
     sub_bits: List[int] = []
@@ -358,11 +421,11 @@ def decode_bits_mondrian(img: Image.Image, n_bits: int = 127, target_size: int =
         color_bits.append((cls >> 1) & 1)
         color_bits.append(cls & 1)
 
-    return (col_bits + row_bits + sub_bits + color_bits)[:n_bits]
+    return (col_bits + row_bits + slope_bits + sub_bits + color_bits)[:n_bits]
 
 
-def decode_message_mondrian(img: Image.Image) -> Tuple[str, int]:
-    rx_bits = decode_bits_mondrian(img, n_bits=127)
+def decode_message_mondrian(img: Image.Image, slope_mode: str = "continuous") -> Tuple[str, int]:
+    rx_bits = decode_bits_mondrian(img, n_bits=127, slope_mode=slope_mode)
     msg_bits, errs = bch127_92_decode(rx_bits)
     msg_len = 0
     for b in range(4):

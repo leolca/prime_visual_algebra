@@ -236,6 +236,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <button class="tab-btn" id="tabKlee">3. Klee 1914 Watercolor</button>
     <button class="tab-btn" id="tabKandinsky">4. Kandinsky Composition VIII</button>
     <button class="tab-btn" id="tabCodec">5. Text-to-Art Codec</button>
+    <button class="tab-btn" id="tabMondrian">6. Mondrian De Stijl Codec</button>
   </div>
 
   <div class="controls" id="xorControls">
@@ -420,6 +421,41 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </label>
   </div>
 
+  <div class="controls" id="mondrianControls" style="display:none;">
+    <div class="control-group" style="min-width:210px;">
+      <label for="mondrianText">UTF-8 Message (max 11 bytes w/ BCH)</label>
+      <input id="mondrianText" type="text" value="MathArts!" maxlength="11" style="width:190px; padding:6px 9px; border:1px solid var(--border); border-radius:6px; font-family:ui-monospace,monospace; font-size:13px;" />
+    </div>
+    <div class="control-group">
+      <label for="mondrianGridN">Grid Size</label>
+      <select id="mondrianGridN">
+        <option value="6">6 &times; 6 (72 bits)</option>
+        <option value="8" selected>8 &times; 8 (128 bits, BCH-127)</option>
+        <option value="10">10 &times; 10 (200 bits)</option>
+      </select>
+    </div>
+    <div class="control-group" style="min-width:120px;">
+      <label for="mondrianSeed">Proportion Seed</label>
+      <div style="display:flex; gap:4px;">
+        <input id="mondrianSeed" type="text" value="2026" maxlength="10" style="width:78px; padding:5px 8px; border:1px solid var(--border); border-radius:6px; font-family:ui-monospace,monospace; font-size:13px;" />
+        <button class="btn-sm" id="btnMondrianRandSeed" type="button">Rand</button>
+      </div>
+    </div>
+    <div class="control-group">
+      <label for="mondrianTilt">Grid Slope</label>
+      <select id="mondrianTilt">
+        <option value="0" selected>0&deg; (Orthogonal)</option>
+        <option value="15">15&deg; (Tilted)</option>
+        <option value="-15">-15&deg; (Tilted)</option>
+        <option value="45">45&deg; (Lozenge)</option>
+      </select>
+    </div>
+    <div style="display:flex; gap:6px; align-self:flex-end;">
+      <button class="btn-sm" id="btnMondrianPng" style="padding:7px 12px;">Download PNG</button>
+      <button class="btn-sm" id="btnMondrianSvg" style="padding:7px 12px;">Download SVG</button>
+    </div>
+  </div>
+
   <div class="lab">
     <div class="lab-eq">
       <div class="lab-card">
@@ -476,6 +512,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           Each bit index <em>i</em> with value <code>1</code> glazes a deterministic drip trajectory for prime <em>p<sub>i</sub></em> via Translucent Multiply Glazing (TMG) onto raw linen (<code>#f4efe6</code>). Optional Venetian crimson top-skein <em>T<sub>0</sub></em> (<code>#8b101c</code>) enables Fourier&ndash;Mellin RTS registration without fiducial squares.
         </div>
         <div id="codecBreakdown" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; line-height:1.55; background:#f8f9fb; border:1px solid var(--border); border-radius:6px; padding:10px 12px; max-height:340px; overflow:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="decomp-panel" id="mondrianPanel" style="display:none;">
+    <div class="decomp-header">
+      <div class="decomp-title" id="mondrianTitle">Mondrian De Stijl Visual Codec: "MathArts!"</div>
+      <div class="decomp-meta" id="mondrianStats">8&times;8 asymmetric grid &middot; 2 bits/cell &middot; BCH(127,92,t=5)</div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:flex-start; margin-top:12px;">
+      <div>
+        <canvas id="mondrianCanvas" width="512" height="512" style="width:420px; max-width:100%; height:auto; border-radius:8px; border:1px solid var(--border); box-shadow:0 2px 10px rgba(0,0,0,0.08); display:block;"></canvas>
+      </div>
+      <div style="flex:1; min-width:260px;">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
+          Encodes bits across a 4-color <em>De Stijl</em> palette (White=<code>00</code>, Red=<code>01</code>, Blue=<code>10</code>, Yellow=<code>11</code>) inside an asymmetric grid with bold black dividing lines (providing built-in perspective homography registration). For 8&times;8 grids, a 4-bit length header + UTF-8 payload (92 bits) is protected by systematic <code>BCH(127, 92, t=5)</code> error correction.
+        </div>
+        <div id="mondrianBreakdown" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; line-height:1.55; background:#f8f9fb; border:1px solid var(--border); border-radius:6px; padding:10px 12px; max-height:340px; overflow:auto;"></div>
       </div>
     </div>
   </div>
@@ -2176,17 +2230,22 @@ function setMode(mode) {
   document.getElementById("tabKlee").classList.toggle("active", mode === "klee");
   document.getElementById("tabKandinsky").classList.toggle("active", mode === "kandinsky");
   document.getElementById("tabCodec").classList.toggle("active", mode === "codec");
+  document.getElementById("tabMondrian").classList.toggle("active", mode === "mondrian");
   document.getElementById("xorControls").style.display = mode === "xor" ? "flex" : "none";
   document.getElementById("pollockControls").style.display = mode === "pollock" ? "flex" : "none";
   document.getElementById("kleeControls").style.display = mode === "klee" ? "flex" : "none";
   document.getElementById("kandinskyControls").style.display = mode === "kandinsky" ? "flex" : "none";
   document.getElementById("codecControls").style.display = mode === "codec" ? "flex" : "none";
+  document.getElementById("mondrianControls").style.display = mode === "mondrian" ? "flex" : "none";
 
   const isCodec = mode === "codec";
-  document.querySelector(".lab").style.display = isCodec ? "none" : "grid";
-  document.getElementById("decompPanel").style.display = isCodec ? "none" : "block";
-  document.getElementById("grid").style.display = isCodec ? "none" : "grid";
+  const isMondrian = mode === "mondrian";
+  const isSpecial = isCodec || isMondrian;
+  document.querySelector(".lab").style.display = isSpecial ? "none" : "grid";
+  document.getElementById("decompPanel").style.display = isSpecial ? "none" : "block";
+  document.getElementById("grid").style.display = isSpecial ? "none" : "grid";
   document.getElementById("codecPanel").style.display = isCodec ? "block" : "none";
+  document.getElementById("mondrianPanel").style.display = isMondrian ? "block" : "none";
 
   document.getElementById("mainSubtitle").innerHTML = mode === "xor"
     ? 'Under the hood: 9×9 binary matrices over &#x1D53D;<sub>2</sub>[x,y]/(x<sup>9</sup>−1, y<sup>9</sup>−1). Every presentation style is 100% lossless and convertible back to 0/1.'
@@ -2196,10 +2255,14 @@ function setMode(mode) {
     ? 'Inspired by Paul Klee (1914): each prime factor paints a translucent watercolor band with its own width, color, and starting point, wrapping with stroke-width spacing.'
     : mode === "kandinsky"
     ? 'Inspired by Kandinsky (Composition VIII, 1923): each prime maps to a geometric form (circles, polygons, line bundles, semicircles) with outline/fill/rotation and concentric multiplicity.'
+    : mode === "mondrian"
+    ? 'Mondrian De Stijl Codec: encodes BCH-protected UTF-8 messages using asymmetric grid proportions, a 4-color De Stijl palette, and bold black dividing lines.'
     : 'Single-canvas Text-to-Art Codec: encodes arbitrary UTF-8 text as prime-indexed Translucent Multiply Glazes with an optional Venetian crimson top-skein for RTS registration.';
 
   if (isCodec) {
     renderCodecArt();
+  } else if (isMondrian) {
+    renderMondrianArt();
   } else {
     renderLab();
     renderFactorizationPanel(selectedN);
@@ -2212,6 +2275,153 @@ document.getElementById("tabPollock").addEventListener("click", () => setMode("p
 document.getElementById("tabKlee").addEventListener("click", () => setMode("klee"));
 document.getElementById("tabKandinsky").addEventListener("click", () => setMode("kandinsky"));
 document.getElementById("tabCodec").addEventListener("click", () => setMode("codec"));
+document.getElementById("tabMondrian").addEventListener("click", () => setMode("mondrian"));
+
+// --- Mondrian De Stijl Codec (BCH(127, 92, t=5) + Asymmetric Grid) ---
+const MONDRIAN_PALETTE = [
+  { name: "White",  hex: "#f8f6f0", bits: "00" },
+  { name: "Red",    hex: "#d42b23", bits: "01" },
+  { name: "Blue",   hex: "#1c4ca3", bits: "10" },
+  { name: "Yellow", hex: "#f2c41c", bits: "11" },
+];
+const MONDRIAN_BCH_GEN = (() => {
+  const exp = new Array(256).fill(0), log = new Array(128).fill(0);
+  let x = 1;
+  for (let i = 0; i < 127; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 128) x ^= 0x83; }
+  for (let i = 127; i < 256; i++) exp[i] = exp[i - 127];
+  const mul = (a, b) => (a === 0 || b === 0) ? 0 : exp[(log[a] + log[b]) % 127];
+  const cosets = new Set(); let g = [1];
+  for (let i = 1; i <= 10; i++) {
+    if (cosets.has(i)) continue;
+    const c = []; let cur = i % 127;
+    while (!c.includes(cur)) { c.push(cur); cosets.add(cur); cur = (cur * 2) % 127; }
+    let mp = [1];
+    for (const j of c) {
+      const r = new Array(mp.length + 1).fill(0), aj = exp[j];
+      for (let k = 0; k < mp.length; k++) { r[k + 1] ^= mp[k]; r[k] ^= mul(mp[k], aj); }
+      mp = r;
+    }
+    const prod = new Array(g.length + mp.length - 1).fill(0);
+    for (let ia = 0; ia < g.length; ia++) if (g[ia]) for (let ib = 0; ib < mp.length; ib++) prod[ia + ib] ^= mp[ib];
+    g = prod;
+  }
+  return g.reverse();
+})();
+
+function bch127_92_encode_js(msgBits) {
+  const rem = msgBits.concat(new Array(35).fill(0));
+  for (let i = 0; i < 92; i++) if (rem[i]) for (let j = 0; j < MONDRIAN_BCH_GEN.length; j++) rem[i + j] ^= MONDRIAN_BCH_GEN[j];
+  return msgBits.concat(rem.slice(92));
+}
+
+function mondrianSplits(nCells, seed) {
+  const rand = mulberry32(seed >>> 0);
+  const choices = [0.65, 0.85, 1.0, 1.25, 1.50];
+  const weights = Array.from({ length: nCells }, () => choices[Math.floor(rand() * choices.length)]);
+  const tot = weights.reduce((a, b) => a + b, 0);
+  const cum = [0];
+  let acc = 0;
+  for (const w of weights) { acc += w; cum.push(acc / tot); }
+  return cum;
+}
+
+function getMondrianData() {
+  const text = document.getElementById("mondrianText").value || "";
+  const gridN = parseInt(document.getElementById("mondrianGridN").value, 10);
+  const seed = parseInt(document.getElementById("mondrianSeed").value, 10) || 2026;
+  const tilt = parseFloat(document.getElementById("mondrianTilt").value) || 0;
+  const bytes = new TextEncoder().encode(text.slice(0, 11));
+  let bits;
+  if (gridN === 8) {
+    const mBits = [];
+    for (let b = 3; b >= 0; b--) mBits.push((bytes.length >> b) & 1);
+    for (const byte of bytes) for (let b = 7; b >= 0; b--) mBits.push((byte >> b) & 1);
+    while (mBits.length < 92) mBits.push(0);
+    bits = bch127_92_encode_js(mBits).concat([0]);
+  } else {
+    bits = [];
+    for (let b = 3; b >= 0; b--) bits.push((bytes.length >> b) & 1);
+    for (const byte of bytes) for (let b = 7; b >= 0; b--) bits.push((byte >> b) & 1);
+    while (bits.length < 2 * gridN * gridN) bits.push(0);
+    bits = bits.slice(0, 2 * gridN * gridN);
+  }
+  return { text, bytes, bits, gridN, seed, tilt };
+}
+
+function renderMondrianArt() {
+  const { text, bytes, bits, gridN, seed, tilt } = getMondrianData();
+  const canvas = document.getElementById("mondrianCanvas");
+  const size = canvas.width;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#f8f6f0";
+  ctx.fillRect(0, 0, size, size);
+
+  const margin = Math.round(size * 0.08);
+  const span = size - 2 * margin;
+  const xs = mondrianSplits(gridN, seed).map(f => margin + f * span);
+  const ys = mondrianSplits(gridN, seed + 17).map(f => margin + f * span);
+
+  ctx.save();
+  if (Math.abs(tilt) > 1e-3) {
+    ctx.translate(size / 2, size / 2);
+    ctx.rotate((tilt * Math.PI) / 180);
+    ctx.scale(tilt === 45 ? 0.78 : 0.90, tilt === 45 ? 0.78 : 0.90);
+    ctx.translate(-size / 2, -size / 2);
+  }
+
+  let idx = 0;
+  const counts = [0, 0, 0, 0];
+  for (let r = 0; r < gridN; r++) {
+    for (let c = 0; c < gridN; c++) {
+      const val = ((bits[idx] || 0) << 1) | (bits[idx + 1] || 0);
+      idx += 2;
+      counts[val]++;
+      ctx.fillStyle = MONDRIAN_PALETTE[val].hex;
+      ctx.fillRect(xs[c], ys[r], xs[c + 1] - xs[c], ys[r + 1] - ys[r]);
+    }
+  }
+  ctx.strokeStyle = "#141414";
+  ctx.lineWidth = Math.max(3, Math.round(size * 0.011));
+  for (let c = 1; c < gridN; c++) { ctx.beginPath(); ctx.moveTo(xs[c], margin); ctx.lineTo(xs[c], size - margin); ctx.stroke(); }
+  for (let r = 1; r < gridN; r++) { ctx.beginPath(); ctx.moveTo(margin, ys[r]); ctx.lineTo(size - margin, ys[r]); ctx.stroke(); }
+  ctx.lineWidth = Math.max(5, Math.round(size * 0.018));
+  ctx.strokeRect(margin, margin, span, span);
+  ctx.restore();
+
+  document.getElementById("mondrianTitle").textContent = `Mondrian De Stijl Codec: "${text}"`;
+  document.getElementById("mondrianStats").textContent = `${bytes.length} bytes · ${gridN}×${gridN} grid (${gridN * gridN} cells, ${2 * gridN * gridN} bits${gridN === 8 ? ", BCH(127,92)" : ""})`;
+  document.getElementById("mondrianBreakdown").innerHTML =
+    `<div><strong>Palette counts:</strong> White(00)=${counts[0]}, Red(01)=${counts[1]}, Blue(10)=${counts[2]}, Yellow(11)=${counts[3]}</div>` +
+    `<div style="margin-top:6px; word-break:break-all;"><strong>Encoded bits:</strong> ${bits.join("")}</div>`;
+}
+
+document.getElementById("mondrianText").addEventListener("input", renderMondrianArt);
+document.getElementById("mondrianGridN").addEventListener("change", renderMondrianArt);
+document.getElementById("mondrianSeed").addEventListener("input", renderMondrianArt);
+document.getElementById("mondrianTilt").addEventListener("change", renderMondrianArt);
+document.getElementById("btnMondrianRandSeed").addEventListener("click", () => {
+  document.getElementById("mondrianSeed").value = String(Math.floor(1000 + Math.random() * 90000));
+  renderMondrianArt();
+});
+document.getElementById("btnMondrianPng").addEventListener("click", () => {
+  document.getElementById("mondrianCanvas").toBlob(b => { if (b) triggerDownload(b, "mondrian_codec.png"); }, "image/png");
+});
+document.getElementById("btnMondrianSvg").addEventListener("click", () => {
+  const { bits, gridN, seed } = getMondrianData();
+  const size = 512, margin = Math.round(size * 0.08), span = size - 2 * margin;
+  const xs = mondrianSplits(gridN, seed).map(f => margin + f * span);
+  const ys = mondrianSplits(gridN, seed + 17).map(f => margin + f * span);
+  let rects = "", idx = 0;
+  for (let r = 0; r < gridN; r++) for (let c = 0; c < gridN; c++) {
+    const val = ((bits[idx] || 0) << 1) | (bits[idx + 1] || 0); idx += 2;
+    rects += `<rect x="${xs[c].toFixed(2)}" y="${ys[r].toFixed(2)}" width="${(xs[c+1]-xs[c]).toFixed(2)}" height="${(ys[r+1]-ys[r]).toFixed(2)}" fill="${MONDRIAN_PALETTE[val].hex}"/>`;
+  }
+  let lines = "";
+  for (let c = 1; c < gridN; c++) lines += `<line x1="${xs[c].toFixed(2)}" y1="${margin}" x2="${xs[c].toFixed(2)}" y2="${size-margin}" stroke="#141414" stroke-width="6"/>`;
+  for (let r = 1; r < gridN; r++) lines += `<line x1="${margin}" y1="${ys[r].toFixed(2)}" x2="${size-margin}" y2="${ys[r].toFixed(2)}" stroke="#141414" stroke-width="6"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#f8f6f0"/>${rects}${lines}<rect x="${margin}" y="${margin}" width="${span}" height="${span}" fill="none" stroke="#141414" stroke-width="9"/></svg>`;
+  triggerDownload(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), "mondrian_codec.svg");
+});
 document.getElementById("codecFormat").addEventListener("change", () => {
   const fmt = document.getElementById("codecFormat").value;
   const lbl = document.getElementById("codecInputLabel");

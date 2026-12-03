@@ -427,12 +427,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <input id="mondrianText" type="text" value="MathArts!" maxlength="11" style="width:190px; padding:6px 9px; border:1px solid var(--border); border-radius:6px; font-family:ui-monospace,monospace; font-size:13px;" />
     </div>
     <div class="control-group">
-      <label for="mondrianTilt">Grid Slope</label>
+      <label for="mondrianTilt">Internal Line Slope</label>
       <select id="mondrianTilt">
-        <option value="0" selected>0&deg; (Orthogonal)</option>
-        <option value="15">15&deg; (Tilted)</option>
-        <option value="-15">-15&deg; (Tilted)</option>
-        <option value="45">45&deg; (Lozenge)</option>
+        <option value="0">0&deg; (Orthogonal)</option>
+        <option value="4.5" selected>&plusmn;4.5&deg; (Subtle Skew)</option>
+        <option value="6.0">&plusmn;6&deg; (Dynamic Skew)</option>
       </select>
     </div>
     <div style="display:flex; gap:6px; align-self:flex-end;">
@@ -2309,40 +2308,67 @@ function splits6x6FromBits(axisBits) {
   return cum;
 }
 
-function cellLeaves(x0, y0, x1, y1, st) {
-  const xm = 0.5 * (x0 + x1), ym = 0.5 * (y0 + y1);
-  if (st === 0) return [[x0, y0, x1, y1]];
-  if (st === 1) return [[x0, y0, xm, y1], [xm, y0, x1, y1]];
-  if (st === 2) return [[x0, y0, x1, ym], [x0, ym, x1, y1]];
-  return [[x0, y0, xm, ym], [xm, y0, x1, ym], [x0, ym, xm, y1], [xm, ym, x1, y1]];
+function lineIntersect(p1, p2, p3, p4) {
+  const [x1, y1] = p1, [x2, y2] = p2, [x3, y3] = p3, [x4, y4] = p4;
+  const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+  if (Math.abs(denom) < 1e-8) return [0.5 * (x1 + x3), 0.5 * (y1 + y3)];
+  const a = x1 * y2 - y1 * x2, b = x3 * y4 - y3 * x4;
+  return [(a * (x3 - x4) - (x1 - x2) * b) / denom, (a * (y3 - y4) - (y1 - y2) * b) / denom];
+}
+
+function midPt(a, b) { return [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])]; }
+
+function quadLeaves(tl, tr, br, bl, st) {
+  if (st === 0) return [[tl, tr, br, bl]];
+  const mt = midPt(tl, tr), mb = midPt(bl, br), ml = midPt(tl, bl), mr = midPt(tr, br);
+  if (st === 1) return [[tl, mt, mb, bl], [mt, tr, br, mb]];
+  if (st === 2) return [[tl, tr, mr, ml], [ml, mr, br, bl]];
+  const mc = lineIntersect(mt, mb, ml, mr);
+  return [[tl, mt, mc, ml], [mt, tr, mr, mc], [ml, mc, mb, bl], [mc, mr, br, mb]];
 }
 
 function getMondrianData() {
   const text = document.getElementById("mondrianText").value || "";
-  const tilt = parseFloat(document.getElementById("mondrianTilt").value) || 0;
+  const maxSlope = parseFloat(document.getElementById("mondrianTilt").value) || 0;
   const bytes = new TextEncoder().encode(text.slice(0, 11));
   const mBits = [];
   for (let b = 3; b >= 0; b--) mBits.push((bytes.length >> b) & 1);
   for (const byte of bytes) for (let b = 7; b >= 0; b--) mBits.push((byte >> b) & 1);
   while (mBits.length < 92) mBits.push(0);
   const bits = bch127_92_encode_js(mBits).concat([0]);
-  return { text, bytes, bits, tilt };
+  return { text, bytes, bits, maxSlope };
 }
 
-function buildMondrianGeom(bits, size) {
+function buildMondrianGeom(bits, size, maxSlope) {
   const margin = Math.round(size * 0.08), span = size - 2 * margin;
   const xs = splits6x6FromBits(bits.slice(0, 3)).map(f => margin + f * span);
   const ys = splits6x6FromBits(bits.slice(3, 6)).map(f => margin + f * span);
+
+  const rand = mulberry32(2026);
+  const vAng = [0, ...Array.from({ length: 5 }, () => (rand() * 2 - 1) * maxSlope), 0];
+  const hAng = [0, ...Array.from({ length: 5 }, () => (rand() * 2 - 1) * maxSlope), 0];
+  const vLines = vAng.map((a, c) => {
+    const dx = 0.5 * span * Math.tan((a * Math.PI) / 180);
+    return [[xs[c] - dx, margin], [xs[c] + dx, size - margin]];
+  });
+  const hLines = hAng.map((a, r) => {
+    const dy = 0.5 * span * Math.tan((a * Math.PI) / 180);
+    return [[margin, ys[r] - dy], [size - margin, ys[r] + dy]];
+  });
+  const pts = Array.from({ length: 7 }, (_, r) =>
+    Array.from({ length: 7 }, (_, c) => lineIntersect(vLines[c][0], vLines[c][1], hLines[r][0], hLines[r][1]))
+  );
+
   const colorBits = bits.slice(42);
   let cIdx = 0;
-  const rects = [], subLines = [];
+  const quads = [], subLines = [];
   for (let idx = 0; idx < 36; idx++) {
     const r = Math.floor(idx / 6), c = idx % 6;
-    const x0 = xs[c], x1 = xs[c + 1], y0 = ys[r], y1 = ys[r + 1];
+    const tl = pts[r][c], tr = pts[r][c + 1], br = pts[r + 1][c + 1], bl = pts[r + 1][c];
     const b = bits[6 + idx];
     const st = idx < 20 ? (b === 0 ? 1 : 2) : (b === 0 ? 0 : 3);
-    const leaves = cellLeaves(x0, y0, x1, y1, st);
-    for (const [lx0, ly0, lx1, ly1] of leaves) {
+    const leaves = quadLeaves(tl, tr, br, bl, st);
+    for (const q of leaves) {
       let val;
       if (cIdx + 1 < colorBits.length) {
         val = (colorBits[cIdx] << 1) | colorBits[cIdx + 1];
@@ -2350,54 +2376,50 @@ function buildMondrianGeom(bits, size) {
       } else {
         val = (idx * 3 + leaves.length) % 4;
       }
-      rects.push({ x: lx0, y: ly0, w: lx1 - lx0, h: ly1 - ly0, val });
+      quads.push({ q, val });
     }
-    const xm = 0.5 * (x0 + x1), ym = 0.5 * (y0 + y1);
-    if (st === 1 || st === 3) subLines.push([xm, y0, xm, y1]);
-    if (st === 2 || st === 3) subLines.push([x0, ym, x1, ym]);
+    if (st === 1 || st === 3) subLines.push([midPt(tl, tr), midPt(bl, br)]);
+    if (st === 2 || st === 3) subLines.push([midPt(tl, bl), midPt(tr, br)]);
   }
-  return { margin, span, xs, ys, rects, subLines };
+  return { margin, span, vLines, hLines, quads, subLines };
 }
 
 function renderMondrianArt() {
-  const { text, bytes, bits, tilt } = getMondrianData();
+  const { text, bytes, bits, maxSlope } = getMondrianData();
   const canvas = document.getElementById("mondrianCanvas");
   const size = canvas.width;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#f8f6f0";
   ctx.fillRect(0, 0, size, size);
 
-  const { margin, span, xs, ys, rects, subLines } = buildMondrianGeom(bits, size);
-
-  ctx.save();
-  if (Math.abs(tilt) > 1e-3) {
-    ctx.translate(size / 2, size / 2);
-    ctx.rotate((tilt * Math.PI) / 180);
-    ctx.scale(tilt === 45 ? 0.78 : 0.90, tilt === 45 ? 0.78 : 0.90);
-    ctx.translate(-size / 2, -size / 2);
-  }
+  const { margin, span, vLines, hLines, quads, subLines } = buildMondrianGeom(bits, size, maxSlope);
 
   const counts = [0, 0, 0, 0];
-  for (const rc of rects) {
-    counts[rc.val]++;
-    ctx.fillStyle = MONDRIAN_PALETTE[rc.val].hex;
-    ctx.fillRect(rc.x, rc.y, rc.w, rc.h);
+  for (const { q, val } of quads) {
+    counts[val]++;
+    ctx.fillStyle = MONDRIAN_PALETTE[val].hex;
+    ctx.beginPath();
+    ctx.moveTo(q[0][0], q[0][1]);
+    ctx.lineTo(q[1][0], q[1][1]);
+    ctx.lineTo(q[2][0], q[2][1]);
+    ctx.lineTo(q[3][0], q[3][1]);
+    ctx.closePath();
+    ctx.fill();
   }
   ctx.strokeStyle = "#141414";
   ctx.lineWidth = Math.max(2, Math.round(size * 0.007));
-  for (const [x0, y0, x1, y1] of subLines) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+  for (const [p0, p1] of subLines) { ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); }
   ctx.lineWidth = Math.max(4, Math.round(size * 0.013));
-  for (let c = 1; c < 6; c++) { ctx.beginPath(); ctx.moveTo(xs[c], margin); ctx.lineTo(xs[c], size - margin); ctx.stroke(); }
-  for (let r = 1; r < 6; r++) { ctx.beginPath(); ctx.moveTo(margin, ys[r]); ctx.lineTo(size - margin, ys[r]); ctx.stroke(); }
+  for (let c = 1; c < 6; c++) { ctx.beginPath(); ctx.moveTo(vLines[c][0][0], vLines[c][0][1]); ctx.lineTo(vLines[c][1][0], vLines[c][1][1]); ctx.stroke(); }
+  for (let r = 1; r < 6; r++) { ctx.beginPath(); ctx.moveTo(hLines[r][0][0], hLines[r][0][1]); ctx.lineTo(hLines[r][1][0], hLines[r][1][1]); ctx.stroke(); }
   ctx.lineWidth = Math.max(6, Math.round(size * 0.018));
   ctx.strokeRect(margin, margin, span, span);
-  ctx.restore();
 
   document.getElementById("mondrianTitle").textContent = `Hierarchical Mondrian Codec: "${text}"`;
-  document.getElementById("mondrianStats").textContent = `${bytes.length} bytes · ${rects.length} adaptive regions · strip ratios + cell splits + colors · BCH(127,92,t=5)`;
+  document.getElementById("mondrianStats").textContent = `${bytes.length} bytes · ${quads.length} adaptive regions · slope ±${maxSlope}° · BCH(127,92,t=5)`;
   document.getElementById("mondrianBreakdown").innerHTML =
     `<div><strong>Geometry bits (0..41):</strong> col_ratios=${bits.slice(0,3).join("")}, row_ratios=${bits.slice(3,6).join("")}, splits=${bits.slice(6,42).join("")}</div>` +
-    `<div style="margin-top:4px;"><strong>Palette counts (${rects.length} regions):</strong> White=${counts[0]}, Red=${counts[1]}, Blue=${counts[2]}, Yellow=${counts[3]}</div>` +
+    `<div style="margin-top:4px;"><strong>Palette counts (${quads.length} regions):</strong> White=${counts[0]}, Red=${counts[1]}, Blue=${counts[2]}, Yellow=${counts[3]}</div>` +
     `<div style="margin-top:6px; word-break:break-all;"><strong>BCH(127,92) codeword:</strong> ${bits.slice(0,127).join("")}</div>`;
 }
 
@@ -2407,15 +2429,15 @@ document.getElementById("btnMondrianPng").addEventListener("click", () => {
   document.getElementById("mondrianCanvas").toBlob(b => { if (b) triggerDownload(b, "mondrian_codec.png"); }, "image/png");
 });
 document.getElementById("btnMondrianSvg").addEventListener("click", () => {
-  const { bits } = getMondrianData();
+  const { bits, maxSlope } = getMondrianData();
   const size = 512;
-  const { margin, span, xs, ys, rects, subLines } = buildMondrianGeom(bits, size);
-  const svgRects = rects.map(rc => `<rect x="${rc.x.toFixed(2)}" y="${rc.y.toFixed(2)}" width="${rc.w.toFixed(2)}" height="${rc.h.toFixed(2)}" fill="${MONDRIAN_PALETTE[rc.val].hex}"/>`).join("");
-  const svgSub = subLines.map(([x0, y0, x1, y1]) => `<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="#141414" stroke-width="3.6"/>`).join("");
+  const { margin, span, vLines, hLines, quads, subLines } = buildMondrianGeom(bits, size, maxSlope);
+  const svgQuads = quads.map(({ q, val }) => `<polygon points="${q.map(p => p[0].toFixed(2)+","+p[1].toFixed(2)).join(" ")}" fill="${MONDRIAN_PALETTE[val].hex}"/>`).join("");
+  const svgSub = subLines.map(([p0, p1]) => `<line x1="${p0[0].toFixed(2)}" y1="${p0[1].toFixed(2)}" x2="${p1[0].toFixed(2)}" y2="${p1[1].toFixed(2)}" stroke="#141414" stroke-width="3.6"/>`).join("");
   let svgCoarse = "";
-  for (let c = 1; c < 6; c++) svgCoarse += `<line x1="${xs[c].toFixed(2)}" y1="${margin}" x2="${xs[c].toFixed(2)}" y2="${size-margin}" stroke="#141414" stroke-width="6.7"/>`;
-  for (let r = 1; r < 6; r++) svgCoarse += `<line x1="${margin}" y1="${ys[r].toFixed(2)}" x2="${size-margin}" y2="${ys[r].toFixed(2)}" stroke="#141414" stroke-width="6.7"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#f8f6f0"/>${svgRects}${svgSub}${svgCoarse}<rect x="${margin}" y="${margin}" width="${span}" height="${span}" fill="none" stroke="#141414" stroke-width="9.2"/></svg>`;
+  for (let c = 1; c < 6; c++) svgCoarse += `<line x1="${vLines[c][0][0].toFixed(2)}" y1="${vLines[c][0][1].toFixed(2)}" x2="${vLines[c][1][0].toFixed(2)}" y2="${vLines[c][1][1].toFixed(2)}" stroke="#141414" stroke-width="6.7"/>`;
+  for (let r = 1; r < 6; r++) svgCoarse += `<line x1="${hLines[r][0][0].toFixed(2)}" y1="${hLines[r][0][1].toFixed(2)}" x2="${hLines[r][1][0].toFixed(2)}" y2="${hLines[r][1][1].toFixed(2)}" stroke="#141414" stroke-width="6.7"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#f8f6f0"/>${svgQuads}${svgSub}${svgCoarse}<rect x="${margin}" y="${margin}" width="${span}" height="${span}" fill="none" stroke="#141414" stroke-width="9.2"/></svg>`;
   triggerDownload(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), "mondrian_codec.svg");
 });
 document.getElementById("codecFormat").addEventListener("change", () => {

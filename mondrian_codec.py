@@ -33,6 +33,11 @@ DE_STIJL_PALETTE = [
 ]
 FRAME_BLACK = (20, 20, 20)
 PAPER_WHITE = (248, 246, 240)
+WHITENING_MASK_127 = [
+    int(c) for c in
+    "1010010101011100011111111100101000110001000001111110010011010011"
+    "101110011001100100010111000011100100110010101011111011101101001"
+]
 
 
 def _splits_6x6_from_bits(axis_bits: List[int]) -> List[float]:
@@ -214,9 +219,10 @@ def encode_message_mondrian(
             msg_bits.append((byte >> b) & 1)
     msg_bits.extend([0] * (92 - len(msg_bits)))
     cw = bch127_92_encode(msg_bits)
+    tx_bits = [b ^ m for b, m in zip(cw, WHITENING_MASK_127)]
     return encode_bits_mondrian(
-        cw, size=size, max_slope_deg=max_slope_deg, slope_seed=slope_seed, slope_mode=slope_mode
-    ), cw
+        tx_bits, size=size, max_slope_deg=max_slope_deg, slope_seed=slope_seed, slope_mode=slope_mode
+    ), tx_bits
 
 
 def _find_quad_corners(arr: np.ndarray) -> np.ndarray | None:
@@ -426,7 +432,8 @@ def decode_bits_mondrian(
 
 def decode_message_mondrian(img: Image.Image, slope_mode: str = "continuous") -> Tuple[str, int]:
     rx_bits = decode_bits_mondrian(img, n_bits=127, slope_mode=slope_mode)
-    msg_bits, errs = bch127_92_decode(rx_bits)
+    unmasked = [b ^ m for b, m in zip(rx_bits, WHITENING_MASK_127)]
+    msg_bits, errs = bch127_92_decode(unmasked)
     msg_len = 0
     for b in range(4):
         msg_len = (msg_len << 1) | msg_bits[b]

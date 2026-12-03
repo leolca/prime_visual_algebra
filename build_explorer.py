@@ -2329,6 +2329,8 @@ function quadLeaves(tl, tr, br, bl, st) {
   return [[tl, mt, mc, ml], [mt, tr, mr, mc], [ml, mc, mb, bl], [mc, mr, br, mb]];
 }
 
+const MONDRIAN_WHITENING_127 = "1010010101011100011111111100101000110001000001111110010011010011101110011001100100010111000011100100110010101011111011101101001";
+
 function getMondrianData() {
   const text = document.getElementById("mondrianText").value || "";
   const rawTilt = document.getElementById("mondrianTilt").value;
@@ -2341,7 +2343,8 @@ function getMondrianData() {
   for (let b = 3; b >= 0; b--) mBits.push((bytes.length >> b) & 1);
   for (const byte of bytes) for (let b = 7; b >= 0; b--) mBits.push((byte >> b) & 1);
   while (mBits.length < 92) mBits.push(0);
-  const bits = bch127_92_encode_js(mBits).concat([0]);
+  const cw = bch127_92_encode_js(mBits);
+  const bits = cw.map((b, i) => b ^ (MONDRIAN_WHITENING_127.charCodeAt(i) - 48)).concat([0]);
   return { text, bytes, bits, maxSlope, slopeMode };
 }
 

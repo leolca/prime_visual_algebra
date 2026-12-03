@@ -1,0 +1,144 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{natbib}
+\usepackage{hyperref}
+\usepackage{setspace}
+
+\onehalfspacing
+
+\title{\textbf{Slanted De Stijl: Hierarchical Mondrian Paintings as Perspective-Resilient Visual Error-Correcting Codes}}
+
+\author{Leonardo Ara\'{u}jo\\
+\small DTECH/UFSJ --- Universidade Federal de S\~{a}o Jo\~{a}o del-Rei, Ouro Branco, MG, Brazil\\
+\small \texttt{leolca@ufsj.edu.br}}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a hierarchical visual codec that embeds binary error-correcting messages into generative paintings inspired by Piet Mondrian's \emph{De Stijl} compositions. Rather than relying on a rigid orthogonal grid or rotating the outer frame, the system encodes information jointly across asymmetric coarse strip proportions, adaptive quadrilateral cell subdivisions, small per-line internal slopes (including mixed orthogonal-and-slanted layouts and slope-encoded bits), and either the classic four-color \emph{De Stijl} palette or an eight-color maximally separated palette. A 127-bit whitening mask eliminates spatial color bias on short messages. Across 600 distorted trials combining rotation, scaling, perspective skew, JPEG compression, and Gaussian noise, outer-frame homography rectification, 2D Radon line tracking, and $\mathrm{BCH}(127,92,t=5)$ decoding recover $100\%$ of encoded messages.
+\end{abstract}
+
+\noindent\textbf{Keywords:} algorithmic art; Piet Mondrian; \emph{De Stijl}; visual coding; Radon transform; error-correcting codes; generative geometry
+
+\section{Introduction}
+Two-dimensional barcodes such as QR codes achieve high data density and geometric resilience, yet their dense binary checkerboards are immediately recognizable as machine-readable artifacts rather than expressive compositions. Conversely, algorithmic art inspired by Piet Mondrian's neoplasticism---most famously A.~Michael Noll's 1966 \emph{Computer Composition with Lines}~\citep{noll1966computer} and Joan and Russell Kirsch's shape-grammar analyses~\citep{kirsch1986structure}---demonstrates that minimal geometric rules over orthogonal divisions and primary colors can yield visually compelling paintings~\citep{mondrian1945plastic,galanter2003generative}.
+
+This work bridges these two traditions by treating the structural elements of a Mondrian-like painting as multi-channel information carriers. In a conventional fixed-grid visual code, only cell colors vary, leaving the underlying geometry static and visually repetitive. Here, the message itself drives four coupled visual dimensions inside a fixed outer black square frame:
+\begin{enumerate}
+  \item \textbf{Asymmetric coarse grid proportions:} six bits govern narrow-versus-wide column and row pair ratios across a $6\times 6$ coarse partition.
+  \item \textbf{Per-line internal slopes:} each of the five vertical and five horizontal internal dividing lines may remain orthogonal ($0^\circ$), adopt a deterministic mix of $0^\circ$ and $\pm 3.0^\circ/\pm 4.5^\circ$ tilts, or directly carry $10$ data bits via $\pm 3.5^\circ$ slopes while the outer square border remains strictly orthogonal.
+  \item \textbf{Adaptive cell subdivisions:} $36$ coarse quadrilateral cells are subdivided into unsplit, vertically split, horizontally split, or $2\times 2$ sub-quadrilaterals.
+  \item \textbf{Balanced color palettes:} leaf quadrilaterals encode either $2$ bits per region in the classic four-color \emph{De Stijl} palette (\emph{White, Red, Blue, Yellow}) or $3$ bits per region in an eight-color maximally separated RGB palette (\emph{White, Red, Blue, Yellow, Green, Cyan, Purple, Pink}).
+\end{enumerate}
+
+To prevent short messages from concentrating zero-padded white cells in the upper regions while relegating parity colors to the bottom, a fixed 127-bit cryptographic whitening mask is XORed with the $\mathrm{BCH}(127,92,t=5)$ codeword~\citep{bose1960class,hocquenghem1959codes}. On the receiver side, an uncalibrated photograph undergoes outer-border corner detection and homography rectification~\citep{hartley2004multiple}, followed by 2D Radon line integration~\citep{radon1917uber,duda1972use} to track each slanted dividing line independently.
+
+\section{Hierarchical Slanted-Grid Encoding}
+Let $\mathbf{m} \in \{0,1\}^{92}$ denote a length-prefixed UTF-8 payload of up to $11$ bytes ($4$ length bits $+ 88$ payload bits). Encoding applies $\mathrm{BCH}(127,92,t=5)$ to obtain a systematic codeword $\mathbf{c} \in \{0,1\}^{127}$, which is whitened via bitwise XOR with a fixed 127-bit mask $\mathbf{w}$ derived from SHA-256:
+\[
+  \mathbf{x} = \mathbf{c} \oplus \mathbf{w} \in \{0,1\}^{127}.
+\]
+Because Hamming distance is invariant under translation by $\mathbf{w}$, whitening preserves the exact $t=5$ error-correction radius while ensuring balanced bit statistics even for empty or single-character strings.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_modes.png}
+  \caption{Encoding the string \texttt{"MathArts!"} across four configurations: orthogonal $0^\circ$ classic palette, mixed $0^\circ/\pm 3^\circ/\pm 4.5^\circ$ internal slopes, slope-encoded data bits ($\pm 3.5^\circ$, $10$ bits), and the eight-color maximally separated palette in mixed mode.}
+  \label{fig:modes}
+\end{figure}
+
+\subsection{Coarse Asymmetric Grid and Internal Slopes}
+Inside a square canvas of size $S \times S$ with outer margin $0.08S$ and inner span $L = 0.84S$, the first six bits $\mathbf{x}_{0:6}$ determine the mid-canvas positions of the five internal vertical lines and five internal horizontal lines. Specifically, each of three column pairs (and three row pairs) receives weights $(0.65, 1.35)$ when the corresponding bit is $0$, or $(1.35, 0.65)$ when the bit is $1$, normalized to $[0, L]$.
+
+Rather than rotating the entire outer frame---which visually looks like a tilted photograph---each internal line $c \in \{1,\dots,5\}$ (vertical) and $r \in \{1,\dots,5\}$ (horizontal) tilts independently about its midpoint by a small angle $\theta \in [-4.5^\circ, +4.5^\circ]$ (or up to $\pm 6^\circ$ in dynamic skew mode):
+\[
+  \Delta x = \frac{L}{2}\tan\theta_c, \qquad \Delta y = \frac{L}{2}\tan\phi_r.
+\]
+We support three internal slope regimes (Figure~\ref{fig:modes}):
+\begin{itemize}
+  \item \textbf{Continuous skew:} per-line angles sampled deterministically from $[-\theta_{\max}, +\theta_{\max}]$.
+  \item \textbf{Mixed orthogonal/slanted:} angles drawn from $\{0^\circ, \pm 3.0^\circ, \pm 4.5^\circ\}$, combining crisp upright divisions with subtle tilted accents.
+  \item \textbf{Data-encoded slopes:} $10$ payload codeword bits ($\mathbf{x}_{6:16}$) directly set the signs of the five vertical and five horizontal internal lines at $\pm 3.5^\circ$ ($0 \mapsto -3.5^\circ$, $1 \mapsto +3.5^\circ$). Capping opposite-sign angles at $3.5^\circ$ guarantees a minimum interior width of $(0.65/6 - \tan 3.5^\circ)L \approx 0.047L$ even in narrow columns.
+\end{itemize}
+Analytical line intersections between the seven vertical and seven horizontal lines (including the fixed outer frame at $0^\circ$) define a $7\times 7$ vertex lattice of slanted quadrilaterals.
+
+\subsection{Adaptive Cell Subdivisions and Color Palettes}
+Following the slope bits (if active), $36$ bits specify the subdivision of each coarse quadrilateral $(tl, tr, br, bl)$: the first $20$ cells choose between a vertical midpoint split and a horizontal midpoint split, while the remaining $16$ cells choose between remaining unsplit or undergoing a $2\times 2$ split through the intersection of their opposite-edge midpoints. This yields between $56$ and $104$ leaf quadrilaterals.
+
+The remaining codeword bits ($\mathbf{x}_{42:127}$ in standard slope modes, or $\mathbf{x}_{52:127}$ in data-slope mode) are mapped sequentially to leaf colors (any remaining leaves receive deterministic decorative colors):
+\begin{itemize}
+  \item \textbf{Classic \emph{De Stijl} (4 colors, 2 bits/leaf):} White $(248,246,240)$, Red $(212,43,35)$, Blue $(28,76,163)$, and Yellow $(242,196,28)$.
+  \item \textbf{Extended Max-Sep (8 colors, 3 bits/leaf):} adds Green $(34,168,72)$, Cyan $(24,186,204)$, Purple $(148,48,176)$, and Pink $(238,118,172)$. We selected this eight-color set over alternatives containing Orange or Gray because it achieves a minimum pairwise Euclidean RGB separation of $114.1$ (Purple--Pink), compared to $74.2$ (Yellow--Orange), while keeping all neutral bright cells reserved for White.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_pipeline.png}
+  \caption{Left pair: short string \texttt{"Hi"} without whitening (white upper regions, colored parity at bottom) versus with the 127-bit whitening mask (balanced across all rows). Right pair: distorted composition ($23^\circ$ rotation, $0.85\times$ scale, $0.08$ perspective skew, JPEG $q=75$, $\sigma=8$ noise) and its rectified canvas with Radon-tracked coarse lines and analytical intersections overlaid.}
+  \label{fig:pipeline}
+\end{figure}
+
+\section{Perspective-Resilient Radon and Homography Decoding}
+Decoding recovers the embedded message from an uncalibrated distorted image in four stages (Figure~\ref{fig:pipeline}):
+
+\begin{enumerate}
+  \item \textbf{Outer-frame homography rectification:} Pixels belonging to the dark outer border are segmented using an adaptive luminance threshold ($< 30\%$ of the dynamic range between the $5$th and $90$th percentiles). Extremal sums and differences $(x+y, x-y)$ locate the four outer corners, from which a $3\times 3$ projective homography warps the painting back to a canonical $512\times 512$ square.
+  \item \textbf{2D Radon coarse-line tracking:} On the rectified image, dark non-chromatic pixels ($\text{gray} < 0.45\,\text{hi}$ and $\max-\min < 60$) are averaged over a $5$-pixel perpendicular band so thick coarse dividing lines ($\approx 7$\,px) dominate thinner interior subdivision lines ($\approx 4$\,px). Each of the five vertical and five horizontal coarse lines is located independently inside its expected strip window by maximizing the Radon line integral over $(x_{\text{mid}}, \theta)$ with $\theta \in [-7^\circ, +7^\circ]$ at $0.5^\circ$ increments.
+  \item \textbf{Geometry, slope, and subdivision recovery:} Midpoint spacings recover the $6$ coarse proportion bits. In data-slope mode, the sign of each tracked line's endpoint displacement ($\Delta x$ or $\Delta y$) yields the $10$ slope bits. Analytical intersections reconstruct the $7\times 7$ slanted vertex lattice, and oriented normal-band dark-line scoring ($\pm 4$\,px perpendicular to each candidate midpoint bisector) classifies each cell's subdivision.
+  \item \textbf{White-balanced color classification and BCH decoding:} Each leaf quadrilateral is shrunk to $58\%$ around its centroid and sampled on a $5\times 5$ bilinear interior grid using the channel-wise median RGB to reject border anti-aliasing. Low-saturation bright leaves ($>60$th brightness percentile) provide a white-balance gain estimate before nearest-neighbor classification in the target palette. Finally, XORing with $\mathbf{w}$ and running $\mathrm{BCH}(127,92,t=5)$ corrects up to $5$ bit errors.
+\end{enumerate}
+
+\section{Experimental Evaluation}
+We evaluated all six combinations of palette mode (\emph{Classic} 4-color vs.\ \emph{Extended} 8-color) and slope mode (\emph{Continuous} $\pm 4.5^\circ$, \emph{Mixed} $0^\circ/\pm 3^\circ/\pm 4.5^\circ$, and \emph{Data} $\pm 3.5^\circ$) across $100$ Monte Carlo distortion trials each ($600$ total trials) on the message \texttt{"MathArts!"} at $512\times 512$ resolution. Every trial applied a random rotation in $[-35^\circ, +35^\circ]$, scale in $[0.80, 1.20]$, projective perspective skew in $[-0.10, +0.10]$, brightness scaling in $[0.75, 1.05]$, JPEG compression at quality $q=75$, and additive Gaussian noise ($\sigma=8$).
+
+\begin{table}[t]
+  \centering
+  \caption{100-trial Monte Carlo benchmark per configuration under random rotation ($\pm 35^\circ$), scale ($0.80$--$1.20\times$), perspective ($\pm 0.10$), brightness ($0.75$--$1.05$), JPEG ($q=75$), and noise ($\sigma=8$).}
+  \label{tab:benchmark}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Palette & Slope Mode & Max Angle & Raw Bit Acc.\ (\%) & Uncoded Msgs (\%) & BCH Msgs (\%) \\
+    \midrule
+    Classic (4 colors)  & Continuous & $\pm 4.5^\circ$ & $99.819$ & $87/100$ & $100/100$ \\
+    Classic (4 colors)  & Mixed      & $\pm 4.5^\circ$ & $99.583$ & $77/100$ & $100/100$ \\
+    Classic (4 colors)  & Data (10b) & $\pm 3.5^\circ$ & $99.850$ & $85/100$ & $100/100$ \\
+    Extended (8 colors) & Continuous & $\pm 4.5^\circ$ & $99.850$ & $87/100$ & $100/100$ \\
+    Extended (8 colors) & Mixed      & $\pm 4.5^\circ$ & $99.803$ & $88/100$ & $100/100$ \\
+    Extended (8 colors) & Data (10b) & $\pm 3.5^\circ$ & $99.756$ & $72/100$ & $100/100$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig3_benchmark.png}
+  \caption{Raw bit accuracy, uncoded exact message rate, and $\mathrm{BCH}(127,92,t=5)$ recovery across all six palette and slope configurations ($100$ distorted trials each).}
+  \label{fig:benchmark}
+\end{figure}
+
+As summarized in Table~\ref{tab:benchmark} and Figure~\ref{fig:benchmark}, all six configurations achieved $100/100$ exact message recovery after BCH decoding, with raw bit accuracies ranging from $99.583\%$ to $99.850\%$. Notably, expanding from the $4$-color \emph{De Stijl} palette to the $8$-color maximally separated palette introduced virtually no degradation in raw bit accuracy ($99.850\%$ vs.\ $99.819\%$ in continuous mode; $99.803\%$ vs.\ $99.583\%$ in mixed mode). Likewise, encoding $10$ bits directly into the $\pm 3.5^\circ$ internal line slopes preserved $100\%$ message recovery even under $\pm 0.10$ projective perspective skew.
+
+\section{Discussion and Conclusion}
+By decoupling internal line slopes from the outer square frame and tracking each line via 2D Radon integration, Mondrian-inspired compositions can abandon rigid axis alignment without sacrificing machine readability. Offering both orthogonal/mixed *De Stijl* modes and data-encoded slopes lets designers trade between classical neoplasticist restraint and geometric dynamism. Furthermore, with $56$--$104$ leaf quadrilaterals at $3$ bits per leaf in the $8$-color palette, the spatial and chromatic substrate actually provides $220$--$364$ raw bits of capacity---more than double the $127$-bit BCH codeword used here---pointing directly toward higher-capacity error-correcting codes such as $\mathrm{BCH}(255,199)$ in future work.
+
+\section*{Acknowledgments}
+Interactive browser exploration and reproducible Python codec implementations (with PNG and SVG export) are maintained in the accompanying open-source repository.
+
+\section*{Author Biography}
+\noindent\textbf{Leonardo Ara\'{u}jo} is a professor and researcher in the Department of Technology (DTECH) at the Universidade Federal de S\~{a}o Jo\~{a}o del-Rei (UFSJ), Ouro Branco, MG, Brazil. His research spans signal processing, visual computing, error-correcting representations, and algorithmic mathematical art.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

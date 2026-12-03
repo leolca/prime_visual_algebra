@@ -1,0 +1,62 @@
+[
+  {
+    "label": "Classic Cont. 4.5\u00b0",
+    "short": "Classic\nCont. 4.5\u00b0",
+    "palette": "classic",
+    "slope_mode": "continuous",
+    "angle": 4.5,
+    "raw_bit_pct": 99.819,
+    "raw_msg_pct": 87,
+    "bch_msg_pct": 100
+  },
+  {
+    "label": "Classic Mixed",
+    "short": "Classic\nMixed",
+    "palette": "classic",
+    "slope_mode": "mixed",
+    "angle": 4.5,
+    "raw_bit_pct": 99.583,
+    "raw_msg_pct": 77,
+    "bch_msg_pct": 100
+  },
+  {
+    "label": "Classic Data \u00b13.5\u00b0",
+    "short": "Classic\nData \u00b13.5\u00b0",
+    "palette": "classic",
+    "slope_mode": "data",
+    "angle": 3.5,
+    "raw_bit_pct": 99.85,
+    "raw_msg_pct": 85,
+    "bch_msg_pct": 100
+  },
+  {
+    "label": "Extended Cont. 4.5\u00b0",
+    "short": "Extended\nCont. 4.5\u00b0",
+    "palette": "extended",
+    "slope_mode": "continuous",
+    "angle": 4.5,
+    "raw_bit_pct": 99.85,
+    "raw_msg_pct": 87,
+    "bch_msg_pct": 100
+  },
+  {
+    "label": "Extended Mixed",
+    "short": "Extended\nMixed",
+    "palette": "extended",
+    "slope_mode": "mixed",
+    "angle": 4.5,
+    "raw_bit_pct": 99.803,
+    "raw_msg_pct": 88,
+    "bch_msg_pct": 100
+  },
+  {
+    "label": "Extended Data \u00b13.5\u00b0",
+    "short": "Extended\nData \u00b13.5\u00b0",
+    "palette": "extended",
+    "slope_mode": "data",
+    "angle": 3.5,
+    "raw_bit_pct": 99.756,
+    "raw_msg_pct": 72,
+    "bch_msg_pct": 100
+  }
+]

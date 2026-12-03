@@ -428,6 +428,13 @@
         <option value="data">Data-Encoded (&plusmn;3.5&deg;, 10 bits)</option>
       </select>
     </div>
+    <div class="control-group">
+      <label for="mondrianPalette">Color Palette</label>
+      <select id="mondrianPalette">
+        <option value="classic">Classic De Stijl (4 colors, 2 b/cell)</option>
+        <option value="extended" selected>Extended Max-Sep (8 colors, 3 b/cell)</option>
+      </select>
+    </div>
     <div style="display:flex; gap:6px; align-self:flex-end;">
       <button class="btn-sm" id="btnMondrianPng" style="padding:7px 12px;">Download PNG</button>
       <button class="btn-sm" id="btnMondrianSvg" style="padding:7px 12px;">Download SVG</button>
@@ -3392,6 +3399,16 @@ const MONDRIAN_PALETTE = [
   { name: "Blue",   hex: "#1c4ca3", bits: "10" },
   { name: "Yellow", hex: "#f2c41c", bits: "11" },
 ];
+const MONDRIAN_EXTENDED_PALETTE = [
+  { name: "White",  hex: "#f8f6f0", bits: "000" },
+  { name: "Red",    hex: "#d42b23", bits: "001" },
+  { name: "Blue",   hex: "#1c4ca3", bits: "010" },
+  { name: "Yellow", hex: "#f2c41c", bits: "011" },
+  { name: "Green",  hex: "#22a848", bits: "100" },
+  { name: "Cyan",   hex: "#18bacc", bits: "101" },
+  { name: "Purple", hex: "#9430b0", bits: "110" },
+  { name: "Pink",   hex: "#ee76ac", bits: "111" },
+];
 const MONDRIAN_BCH_GEN = (() => {
   const exp = new Array(256).fill(0), log = new Array(128).fill(0);
   let x = 1;
@@ -3456,6 +3473,7 @@ const MONDRIAN_WHITENING_127 = "101001010101110001111111110010100011000100000111
 function getMondrianData() {
   const text = document.getElementById("mondrianText").value || "";
   const rawTilt = document.getElementById("mondrianTilt").value;
+  const paletteMode = document.getElementById("mondrianPalette").value || "classic";
   let slopeMode = "continuous", maxSlope = 0;
   if (rawTilt === "mixed") { slopeMode = "mixed"; maxSlope = 4.5; }
   else if (rawTilt === "data") { slopeMode = "data"; maxSlope = 3.5; }
@@ -3467,10 +3485,10 @@ function getMondrianData() {
   while (mBits.length < 92) mBits.push(0);
   const cw = bch127_92_encode_js(mBits);
   const bits = cw.map((b, i) => b ^ (MONDRIAN_WHITENING_127.charCodeAt(i) - 48)).concat([0]);
-  return { text, bytes, bits, maxSlope, slopeMode };
+  return { text, bytes, bits, maxSlope, slopeMode, paletteMode };
 }
 
-function buildMondrianGeom(bits, size, maxSlope, slopeMode = "continuous") {
+function buildMondrianGeom(bits, size, maxSlope, slopeMode = "continuous", paletteMode = "classic") {
   const margin = Math.round(size * 0.08), span = size - 2 * margin;
   const xs = splits6x6FromBits(bits.slice(0, 3)).map(f => margin + f * span);
   const ys = splits6x6FromBits(bits.slice(3, 6)).map(f => margin + f * span);
@@ -3500,6 +3518,8 @@ function buildMondrianGeom(bits, size, maxSlope, slopeMode = "continuous") {
     Array.from({ length: 7 }, (_, c) => lineIntersect(vLines[c][0], vLines[c][1], hLines[r][0], hLines[r][1]))
   );
 
+  const pal = paletteMode === "extended" ? MONDRIAN_EXTENDED_PALETTE : MONDRIAN_PALETTE;
+  const bpc = paletteMode === "extended" ? 3 : 2;
   const subOffset = slopeMode === "data" ? 16 : 6;
   const colorOffset = slopeMode === "data" ? 52 : 42;
   const colorBits = bits.slice(colorOffset);
@@ -3513,11 +3533,15 @@ function buildMondrianGeom(bits, size, maxSlope, slopeMode = "continuous") {
     const leaves = quadLeaves(tl, tr, br, bl, st);
     for (const q of leaves) {
       let val;
-      if (cIdx + 1 < colorBits.length) {
-        val = (colorBits[cIdx] << 1) | colorBits[cIdx + 1];
-        cIdx += 2;
+      if (cIdx < colorBits.length) {
+        val = 0;
+        for (let k = 0; k < bpc; k++) {
+          const bit = (cIdx + k < colorBits.length) ? colorBits[cIdx + k] : 0;
+          val = (val << 1) | bit;
+        }
+        cIdx += bpc;
       } else {
-        val = (idx * 3 + leaves.length) % 4;
+        val = (idx * 3 + leaves.length) % pal.length;
       }
       quads.push({ q, val });
     }
@@ -3528,19 +3552,20 @@ function buildMondrianGeom(bits, size, maxSlope, slopeMode = "continuous") {
 }
 
 function renderMondrianArt() {
-  const { text, bytes, bits, maxSlope, slopeMode } = getMondrianData();
+  const { text, bytes, bits, maxSlope, slopeMode, paletteMode } = getMondrianData();
+  const pal = paletteMode === "extended" ? MONDRIAN_EXTENDED_PALETTE : MONDRIAN_PALETTE;
   const canvas = document.getElementById("mondrianCanvas");
   const size = canvas.width;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#f8f6f0";
   ctx.fillRect(0, 0, size, size);
 
-  const { margin, span, vLines, hLines, quads, subLines } = buildMondrianGeom(bits, size, maxSlope, slopeMode);
+  const { margin, span, vLines, hLines, quads, subLines } = buildMondrianGeom(bits, size, maxSlope, slopeMode, paletteMode);
 
-  const counts = [0, 0, 0, 0];
+  const counts = new Array(pal.length).fill(0);
   for (const { q, val } of quads) {
     counts[val]++;
-    ctx.fillStyle = MONDRIAN_PALETTE[val].hex;
+    ctx.fillStyle = pal[val].hex;
     ctx.beginPath();
     ctx.moveTo(q[0][0], q[0][1]);
     ctx.lineTo(q[1][0], q[1][1]);
@@ -3562,24 +3587,27 @@ function renderMondrianArt() {
   const geomLine = slopeMode === "data"
     ? `<div><strong>Geometry bits (0..51):</strong> col=${bits.slice(0,3).join("")}, row=${bits.slice(3,6).join("")}, slopes=${bits.slice(6,16).join("")}, splits=${bits.slice(16,52).join("")}</div>`
     : `<div><strong>Geometry bits (0..41):</strong> col_ratios=${bits.slice(0,3).join("")}, row_ratios=${bits.slice(3,6).join("")}, splits=${bits.slice(6,42).join("")}</div>`;
+  const palCountsStr = pal.map((p, i) => `${p.name}=${counts[i]}`).join(", ");
   document.getElementById("mondrianTitle").textContent = `Hierarchical Mondrian Codec: "${text}"`;
-  document.getElementById("mondrianStats").textContent = `${bytes.length} bytes · ${quads.length} adaptive regions · ${slopeLabel} · BCH(127,92,t=5)`;
+  document.getElementById("mondrianStats").textContent = `${bytes.length} bytes · ${quads.length} adaptive regions · ${pal.length} colors · ${slopeLabel} · BCH(127,92,t=5)`;
   document.getElementById("mondrianBreakdown").innerHTML =
     geomLine +
-    `<div style="margin-top:4px;"><strong>Palette counts (${quads.length} regions):</strong> White=${counts[0]}, Red=${counts[1]}, Blue=${counts[2]}, Yellow=${counts[3]}</div>` +
+    `<div style="margin-top:4px;"><strong>Palette counts (${quads.length} regions):</strong> ${palCountsStr}</div>` +
     `<div style="margin-top:6px; word-break:break-all;"><strong>BCH(127,92) codeword:</strong> ${bits.slice(0,127).join("")}</div>`;
 }
 
 document.getElementById("mondrianText").addEventListener("input", renderMondrianArt);
 document.getElementById("mondrianTilt").addEventListener("change", renderMondrianArt);
+document.getElementById("mondrianPalette").addEventListener("change", renderMondrianArt);
 document.getElementById("btnMondrianPng").addEventListener("click", () => {
   document.getElementById("mondrianCanvas").toBlob(b => { if (b) triggerDownload(b, "mondrian_codec.png"); }, "image/png");
 });
 document.getElementById("btnMondrianSvg").addEventListener("click", () => {
-  const { bits, maxSlope, slopeMode } = getMondrianData();
+  const { bits, maxSlope, slopeMode, paletteMode } = getMondrianData();
+  const pal = paletteMode === "extended" ? MONDRIAN_EXTENDED_PALETTE : MONDRIAN_PALETTE;
   const size = 512;
-  const { margin, span, vLines, hLines, quads, subLines } = buildMondrianGeom(bits, size, maxSlope, slopeMode);
-  const svgQuads = quads.map(({ q, val }) => `<polygon points="${q.map(p => p[0].toFixed(2)+","+p[1].toFixed(2)).join(" ")}" fill="${MONDRIAN_PALETTE[val].hex}"/>`).join("");
+  const { margin, span, vLines, hLines, quads, subLines } = buildMondrianGeom(bits, size, maxSlope, slopeMode, paletteMode);
+  const svgQuads = quads.map(({ q, val }) => `<polygon points="${q.map(p => p[0].toFixed(2)+","+p[1].toFixed(2)).join(" ")}" fill="${pal[val].hex}"/>`).join("");
   const svgSub = subLines.map(([p0, p1]) => `<line x1="${p0[0].toFixed(2)}" y1="${p0[1].toFixed(2)}" x2="${p1[0].toFixed(2)}" y2="${p1[1].toFixed(2)}" stroke="#141414" stroke-width="3.6"/>`).join("");
   let svgCoarse = "";
   for (let c = 1; c < 6; c++) svgCoarse += `<line x1="${vLines[c][0][0].toFixed(2)}" y1="${vLines[c][0][1].toFixed(2)}" x2="${vLines[c][1][0].toFixed(2)}" y2="${vLines[c][1][1].toFixed(2)}" stroke="#141414" stroke-width="6.7"/>`;

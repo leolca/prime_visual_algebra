@@ -31,6 +31,16 @@ DE_STIJL_PALETTE = [
     ("Blue",   np.array([ 28,  76, 163], dtype=np.float32)),  # 10
     ("Yellow", np.array([242, 196,  28], dtype=np.float32)),  # 11
 ]
+EXTENDED_PALETTE = [
+    ("White",  np.array([248, 246, 240], dtype=np.float32)),  # 000
+    ("Red",    np.array([212,  43,  35], dtype=np.float32)),  # 001
+    ("Blue",   np.array([ 28,  76, 163], dtype=np.float32)),  # 010
+    ("Yellow", np.array([242, 196,  28], dtype=np.float32)),  # 011
+    ("Green",  np.array([ 34, 168,  72], dtype=np.float32)),  # 100
+    ("Cyan",   np.array([ 24, 186, 204], dtype=np.float32)),  # 101
+    ("Purple", np.array([148,  48, 176], dtype=np.float32)),  # 110
+    ("Pink",   np.array([238, 118, 172], dtype=np.float32)),  # 111
+]
 FRAME_BLACK = (20, 20, 20)
 PAPER_WHITE = (248, 246, 240)
 WHITENING_MASK_127 = [
@@ -118,11 +128,14 @@ def encode_bits_mondrian(
     max_slope_deg: float = 4.0,
     slope_seed: int = 2026,
     slope_mode: str = "continuous",
+    palette_mode: str = "classic",
 ) -> Image.Image:
     """Encode 127 bits into a hierarchical Mondrian composition with slanted internal grid lines."""
     if len(bits) > 128:
         raise ValueError(f"Expected <= 128 bits, got {len(bits)}")
     padded = list(bits) + [0] * (128 - len(bits))
+    palette = EXTENDED_PALETTE if palette_mode == "extended" else DE_STIJL_PALETTE
+    bpc = 3 if palette_mode == "extended" else 2
 
     col_bits = padded[0:3]
     row_bits = padded[3:6]
@@ -176,12 +189,15 @@ def encode_bits_mondrian(
         st = sub_types[idx]
         leaves = _quad_leaves(tl, tr, br, bl, st)
         for q in leaves:
-            if c_idx + 1 < len(color_bits):
-                val = (color_bits[c_idx] << 1) | color_bits[c_idx + 1]
-                c_idx += 2
+            if c_idx < len(color_bits):
+                val = 0
+                for k in range(bpc):
+                    bit = color_bits[c_idx + k] if (c_idx + k) < len(color_bits) else 0
+                    val = (val << 1) | bit
+                c_idx += bpc
             else:
-                val = (idx * 3 + len(leaves)) % 4
-            col = tuple(int(v) for v in DE_STIJL_PALETTE[val][1])
+                val = (idx * 3 + len(leaves)) % len(palette)
+            col = tuple(int(v) for v in palette[val][1])
             draw.polygon(q, fill=col)
 
         if st in (1, 3):
@@ -209,6 +225,7 @@ def encode_message_mondrian(
     max_slope_deg: float = 4.0,
     slope_seed: int = 2026,
     slope_mode: str = "continuous",
+    palette_mode: str = "classic",
 ) -> Tuple[Image.Image, List[int]]:
     raw = msg.encode("utf-8")
     if len(raw) > 11:
@@ -221,7 +238,12 @@ def encode_message_mondrian(
     cw = bch127_92_encode(msg_bits)
     tx_bits = [b ^ m for b, m in zip(cw, WHITENING_MASK_127)]
     return encode_bits_mondrian(
-        tx_bits, size=size, max_slope_deg=max_slope_deg, slope_seed=slope_seed, slope_mode=slope_mode
+        tx_bits,
+        size=size,
+        max_slope_deg=max_slope_deg,
+        slope_seed=slope_seed,
+        slope_mode=slope_mode,
+        palette_mode=palette_mode,
     ), tx_bits
 
 
@@ -358,7 +380,11 @@ def _line_dark_score(dark: np.ndarray, p0: Tuple[float, float], p1: Tuple[float,
 
 
 def decode_bits_mondrian(
-    img: Image.Image, n_bits: int = 127, target_size: int = 512, slope_mode: str = "continuous"
+    img: Image.Image,
+    n_bits: int = 127,
+    target_size: int = 512,
+    slope_mode: str = "continuous",
+    palette_mode: str = "classic",
 ) -> List[int]:
     rect = _rectify_mondrian(img, target_size=target_size)
     arr = np.array(rect, dtype=np.float32)
@@ -412,26 +438,30 @@ def decode_bits_mondrian(
             cell_rgbs.append(_sample_quad_rgb(arr, q))
 
     # 3. White-balance & classify leaf colors
+    palette = EXTENDED_PALETTE if palette_mode == "extended" else DE_STIJL_PALETTE
+    bpc = 3 if palette_mode == "extended" else 2
     rgbs = np.array(cell_rgbs, dtype=np.float32)
     cell_sat = np.max(rgbs, axis=1) - np.min(rgbs, axis=1)
     cell_bright = np.mean(rgbs, axis=1)
-    white_cands = rgbs[(cell_sat < 45.0) & (cell_bright > np.percentile(cell_bright, 50))]
+    white_cands = rgbs[(cell_sat < 45.0) & (cell_bright > np.percentile(cell_bright, 60))]
     if len(white_cands) > 0:
         wb_ref = np.median(white_cands, axis=0)
-        rgbs = np.clip(rgbs * (DE_STIJL_PALETTE[0][1] / np.maximum(wb_ref, 30.0)), 0.0, 255.0)
+        rgbs = np.clip(rgbs * (palette[0][1] / np.maximum(wb_ref, 30.0)), 0.0, 255.0)
 
-    pal = np.stack([p[1] for p in DE_STIJL_PALETTE], axis=0)
+    pal = np.stack([p[1] for p in palette], axis=0)
     color_bits: List[int] = []
     for rgb in rgbs:
         cls = int(np.argmin(np.linalg.norm(pal - rgb, axis=1)))
-        color_bits.append((cls >> 1) & 1)
-        color_bits.append(cls & 1)
+        for k in range(bpc - 1, -1, -1):
+            color_bits.append((cls >> k) & 1)
 
     return (col_bits + row_bits + slope_bits + sub_bits + color_bits)[:n_bits]
 
 
-def decode_message_mondrian(img: Image.Image, slope_mode: str = "continuous") -> Tuple[str, int]:
-    rx_bits = decode_bits_mondrian(img, n_bits=127, slope_mode=slope_mode)
+def decode_message_mondrian(
+    img: Image.Image, slope_mode: str = "continuous", palette_mode: str = "classic"
+) -> Tuple[str, int]:
+    rx_bits = decode_bits_mondrian(img, n_bits=127, slope_mode=slope_mode, palette_mode=palette_mode)
     unmasked = [b ^ m for b, m in zip(rx_bits, WHITENING_MASK_127)]
     msg_bits, errs = bch127_92_decode(unmasked)
     msg_len = 0

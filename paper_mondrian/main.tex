@@ -25,48 +25,48 @@
 \maketitle
 
 \begin{abstract}
-This paper presents a hierarchical visual codec that embeds binary error-correcting messages into generative paintings inspired by Piet Mondrian's \emph{De Stijl} compositions. Rather than relying on a fixed orthogonal grid or rotating the outer frame, the system distributes a 127-bit whitened BCH codeword across asymmetric coarse strip proportions, small per-line internal slopes (including mixed and data-encoded layouts), adaptive quadrilateral subdivisions, and four- or eight-color palettes. Across 2,400 multi-payload baseline trials and 100-trial boundary sweeps against monochrome QR and eight-color rigid-grid baselines under synthetic distortions, homography rectification and 2D Radon tracking achieve $99.5\%$--$100\%$ post-BCH recovery and $100\%$ recovery up to $\sigma=25$ noise and $0.20$ perspective skew, while revealing subdivision errors as the primary failure mode.
+This paper presents a hierarchical visual codec that embeds binary error-correcting messages into generative paintings inspired by Piet Mondrian's \emph{De Stijl} compositions. Rather than relying on a fixed orthogonal grid or rotating the outer frame, the system distributes a 127-bit whitened BCH codeword across asymmetric strip proportions, small per-line internal slopes, adaptive quadrilateral subdivisions, and four- or eight-color palettes. Across 2,400 multi-payload baseline trials, 400 random-payload trials, 450 combined noise-and-perspective trials, and 100-trial boundary sweeps under synthetic image distortions, homography rectification and 2D Radon line tracking achieve $99.0\%$--$100.0\%$ post-BCH recovery, maintaining $100\%$ recovery simultaneously at $\sigma=20$ noise and $p=0.20$ perspective skew while identifying subdivision errors as the primary failure mode.
 \end{abstract}
 
 \noindent\textbf{Keywords:} algorithmic art; Piet Mondrian; \emph{De Stijl}; visual coding; fiducial marker; Radon transform; error-correcting codes
 
 \section{Introduction}
-Two-dimensional barcodes such as QR codes achieve high data density and geometric resilience, yet their dense binary checkerboards immediately signal machine-readable artifacts rather than expressive compositions. Conversely, algorithmic art inspired by Piet Mondrian's neoplasticism---most famously A.~Michael Noll's 1966 \emph{Computer Composition with Lines}~\citep{noll1966computer} and Joan and Russell Kirsch's shape-grammar analyses~\citep{kirsch1986structure}---shows how minimal geometric rules over orthogonal divisions and primary colors generate structured visual compositions, where Mondrian's treatises~\citep{mondrian1945plastic} frame horizontal--vertical balance as an expressive primitive and Galanter~\citep{galanter2003generative} situates rule-driven systems within generative art theory.
+Two-dimensional barcodes such as QR codes achieve high data density and geometric resilience, yet their dense binary checkerboards immediately signal machine-readable artifacts rather than expressive compositions. Conversely, algorithmic art inspired by Piet Mondrian's neoplasticism---most famously A.~Michael Noll's 1966 \emph{Computer Composition with Lines}~\citep{noll1966computer} and Joan and Russell Kirsch's shape-grammar analyses~\citep{kirsch1986structure}---shows how minimal geometric rules over large, low-complexity regions and simple line structures generate structured visual compositions~\citep{mondrian1945plastic,galanter2003generative}. From an engineering standpoint, decoding macroscopic architectural divisions rather than microscopic halftone dots also provides natural tolerance to spatial noise.
 
-Compared to a standard Version-1 QR code ($21\times 21 = 441$ binary modules encoding up to $112$--$152$ payload bits at $512\times 512$), our Mondrian substrate trades roughly $2\times$--$4\times$ lower raw bit density for macroscopic painting structure, encoding a $92$-bit BCH data payload ($11$ UTF-8 bytes) across $56$--$104$ colored quadrilaterals and $10$ internal dividing lines inside a fixed orthogonal outer frame.
+Compared to a standard Version-1 QR code ($21\times 21 = 441$ binary modules encoding up to $112$--$152$ payload bits at $512\times 512$), our Mondrian substrate trades roughly $2\times$--$4\times$ lower raw bit density for macroscopic painting structure, encoding a $92$-bit BCH data input ($11$ UTF-8 bytes) inside a $127$-bit codeword across $25$--$43$ data-bearing colored quadrilaterals (within $56$--$104$ total leaves) and $10$ internal dividing lines inside a fixed orthogonal outer frame.
 
 This paper makes the following contributions:
 \begin{enumerate}
-  \item A four-channel visual encoding that weaves a $\mathrm{BCH}(127,92,t=5)$ codeword~\citep{bose1960class,hocquenghem1959codes} into coarse strip proportions, per-line internal slopes (supporting orthogonal, mixed, and $10$-bit data-encoded modes), adaptive cell subdivisions, and either a $4$-color \emph{De Stijl} palette or an $8$-color palette, whitened by a $127$-bit mask to eliminate short-string spatial bias.
-  \item A perspective-resilient decoder combining outer-frame homography rectification~\citep{hartley2004multiple}, 5-pixel thick-line discrete Radon tracking~\citep{radon1917uber,beylkin1987discrete,duda1972use}, and white-balanced median-RGB sampling.
-  \item A multi-payload ($2{,}400$-trial) per-channel error analysis, $100$-trial failure-boundary sweeps against QR and rigid $8$-color baselines, threshold sensitivity checks, and resolution-floor attribution.
+  \item A four-channel hierarchical visual encoding that weaves a $\mathrm{BCH}(127,92,t=5)$ codeword~\citep{bose1960class,hocquenghem1959codes} into coarse strip proportions, per-line internal slopes (supporting orthogonal, mixed, and $10$-bit data-encoded modes), adaptive cell subdivisions, and either a $4$-color \emph{De Stijl} palette or an $8$-color palette, whitened by a $127$-bit mask.
+  \item A two-function decoding pipeline separating \emph{geometric localization} (outer-frame homography rectification~\citep{hartley2004multiple} and 5-pixel thick-line discrete Radon tracking~\citep{radon1917uber,beylkin1987discrete}) from \emph{coding-theoretic error correction} ($\mathrm{BCH}(127,92,t=5)$ over recovered symbols).
+  \item A multi-payload ($2{,}400$-trial) and random-payload ($400$-trial) per-channel error analysis, $100$-trial boundary sweeps against QR and rigid $8$-color baselines, combined $2$D noise-and-perspective stress tests, geometric reconstruction error measurements, and resolution-floor attribution ($256$--$512$\,px).
 \end{enumerate}
 
 \section{Related Work}
-Existing visual coding systems fall into four families, none of which use internal slanted painting geometry as a parallel data channel:
+Existing visual coding and computational art systems fall into five main families:
 \begin{itemize}
   \item \textbf{Aesthetic and Halftone QR Codes:} Chu et al.~\citep{chu2013halftone} embed imagery into QR modules while keeping the square module lattice and three corner finder patterns fixed. Our codec eliminates finder squares and varies the partition geometry itself.
   \item \textbf{Color Barcodes:} High-capacity color tags such as Microsoft's High Capacity Color Barcode (HCCB)~\citep{parikh2008localization} increase bit density via multi-symbol palettes over rigid triangular or square grids. Our eight-color mode adapts multi-hue encoding to asymmetric, message-driven Mondrian subdivisions.
   \item \textbf{DataGlyphs and Visual Codes:} Xerox PARC DataGlyphs~\citep{hecht1994embedded} encode bits in microscopic diagonal strokes blended into halftone textures, Rohs's Visual Code~\citep{rohs2004real} relies on guide bars and a regular bit grid, and Naor--Shamir visual cryptography~\citep{naor1995visual} splits secrets across noisy transparencies. Unlike DataGlyphs' micro-scale halftone strokes, our codec encodes bits in macroscopic architectural divisions; moreover, because its outer black frame and $6\times 6$ grid remain visually structured, it targets aesthetic visual coding and fiducial marking rather than covert steganalysis-resistant steganography.
-  \item \textbf{AR Fiducial Markers:} ARToolKit~\citep{kato1999marker}, AprilTag~\citep{olson2011apriltag}, and ArUco~\citep{garrido2014automatic} use black-bordered square frames for fast homography estimation, similar to our outer square frame, but encode short dictionary IDs on fixed inner bit matrices rather than $92$-bit BCH-protected payloads across coupled geometric and chromatic channels.
+  \item \textbf{Customized and Learnable Fiducial Markers:} ARToolKit~\citep{kato1999marker}, AprilTag~\citep{olson2011apriltag}, ArUco~\citep{garrido2014automatic}, perspective-invariant tags~\citep{cruz2018fiducial}, and customized fiducial markers~\citep{jurado2021customized} use black-bordered frames or custom shapes for geometric localization, while Grinchuk et al.~\citep{grinchuk2016learnable} learn neural encoder--decoder pairs for artistic markers. Our work differs by using explicit, deterministic compositional geometry (proportions, internal slopes, subdivisions) as parallel BCH-protected data channels without neural training.
+  \item \textbf{Computational Mondrian Analysis:} Prior studies such as \"{O}zg\"{u}n and Ala\c{c}am~\citep{ozgun2021pixel} analyze Mondrian paintings computationally to extract geometric and chromatic structure, whereas we invert this direction to synthesize error-corrected Mondrian compositions as machine-readable carriers.
 \end{itemize}
 
 \section{Hierarchical Slanted-Grid Encoding}
-Let $\mathbf{m} \in \{0,1\}^{92}$ denote the BCH data input representing a length-prefixed UTF-8 payload of up to $11$ bytes ($4$ length bits $+ 88$ payload bits). Encoding applies $\mathrm{BCH}(127,92,t=5)$ to produce a $127$-bit systematic codeword $\mathbf{c} \in \{0,1\}^{127}$, which is whitened via bitwise XOR with a fixed $127$-bit mask $\mathbf{w}$:
+\subsection{BCH Specification and Whitening Mask}
+Let $\mathbf{m} \in \{0,1\}^{92}$ denote the BCH data input representing a UTF-8 message of $0$ to $11$ bytes (inputs exceeding $11$ bytes raise a \texttt{ValueError}): bits $\mathbf{m}_{0:4}$ encode the byte length $L_b \in [0,11]$ in big-endian MSB-first order, followed by $8L_b$ payload bits (MSB-first per byte) and $88 - 8L_b$ trailing zero bits. Encoding applies a primitive narrow-sense $\mathrm{BCH}(127,92,t=5)$ code over $\mathrm{GF}(2^7)$ defined by primitive polynomial $p(x) = x^7 + x + 1$ (\texttt{0x83}) and degree-$35$ generator polynomial $g(x)$ (\texttt{0xe11ca9b57} in $36$-bit MSB-first hexadecimal, LCM of minimal polynomials of $\alpha^1,\dots,\alpha^{10}$). Systematic division places $\mathbf{m}$ in codeword positions $\mathbf{c}_{0:92}$ and the $35$ parity bits in $\mathbf{c}_{92:127}$.
+
+To eliminate spatial color bias on short zero-padded messages, $\mathbf{c}$ is whitened via bitwise XOR with a fixed $127$-bit mask $\mathbf{w}$:
 \[
-  \mathbf{x} = \mathbf{c} \oplus \mathbf{w} \in \{0,1\}^{127}.
+  \mathbf{x} = \mathbf{c} \oplus \mathbf{w} \in \{0,1\}^{127},
 \]
-For full reproducibility, $\mathbf{w}$ is generated by concatenating the big-endian bits of
-\[
-  \mathrm{SHA\text{-}256}(\texttt{"MondrianWhitening2026-\{0..3\}"})
-\]
-and taking the first $127$ bits:
+constructed by concatenating the big-endian bits of $\mathrm{SHA\text{-}256}(\texttt{"MondrianWhitening2026-"} \Vert k)$ for $k \in \{0,1,2,3\}$ and taking the first $127$ bits:
 \begin{center}
 \small\ttfamily
 1010010101011100011111111100101000110001000001111110010011010011\\
 101110011001100100010111000011100100110010101011111011101101001
 \end{center}
-Because Hamming distance is invariant under translation by $\mathbf{w}$, whitening preserves the exact $t=5$ error-correction radius while balancing bit statistics even on empty or single-character strings.
+Because Hamming distance is invariant under translation by $\mathbf{w}$, whitening preserves the exact $t=5$ error-correction radius while balancing bit statistics.
 
 \begin{figure}[t]
   \centering
@@ -76,28 +76,45 @@ Because Hamming distance is invariant under translation by $\mathbf{w}$, whiteni
 \end{figure}
 
 \subsection{Coarse Asymmetric Grid, Internal Slopes, and Design Constants}
-Inside a square canvas of size $S \times S$ with outer margin $0.08S$ and inner span $L = 0.84S$, the first six bits $\mathbf{x}_{0:6}$ determine the mid-canvas positions of the five internal vertical lines and five internal horizontal lines. Each of three column pairs (and three row pairs) receives weights $(0.65, 1.35)$ for bit $0$, or $(1.35, 0.65)$ for bit $1$, normalized to $[0, L]$.
+Inside a square canvas of size $S \times S$ with outer margin $0.08S$ and inner span $L = 0.84S$, the first six bits $\mathbf{x}_{0:6}$ independently control the mid-canvas positions of the five internal vertical lines ($\mathbf{x}_{0:3}$ across three column pairs) and five internal horizontal lines ($\mathbf{x}_{3:6}$ across three row pairs). For each pair $i \in \{0,1,2\}$, bit $0$ assigns strip weights $(0.65, 1.35)$ and bit $1$ assigns $(1.35, 0.65)$; normalizing cumulative sums over all six strips to $[0, L]$ yields mid-canvas coordinates $\{x_c\}_{c=0}^6$ and $\{y_r\}_{r=0}^6$ with fixed outer borders at $0$ and $L$.
 
-Rather than rotating the outer frame, each internal line $c \in \{1,\dots,5\}$ (vertical) and $r \in \{1,\dots,5\}$ (horizontal) tilts independently about its midpoint:
+Each internal line $c \in \{1,\dots,5\}$ (vertical) and $r \in \{1,\dots,5\}$ (horizontal) tilts independently about its midpoint:
 \[
   \Delta x = \frac{L}{2}\tan\theta_c, \qquad \Delta y = \frac{L}{2}\tan\phi_r.
 \]
-We evaluate three internal slope regimes (Figure~\ref{fig:modes}), seeded deterministically with PRNG seed $2026$:
+We evaluate three internal slope regimes (Figure~\ref{fig:modes}), using PRNG seed $2026$:
 \begin{itemize}
-  \item \textbf{Continuous skew:} angles sampled uniformly from $[-4.5^\circ, +4.5^\circ]$ via \texttt{default\_rng(2026)} (or \texttt{mulberry32(2026)}).
-  \item \textbf{Mixed orthogonal/slanted:} angles drawn from $\{0^\circ, 0^\circ, -3.0^\circ, +3.0^\circ, -4.5^\circ, +4.5^\circ, 0^\circ\}$.
-  \item \textbf{Data-encoded slopes:} $10$ codeword bits ($\mathbf{x}_{6:16}$) directly set the signs of the five vertical and five horizontal lines at $\pm 3.5^\circ$ ($0 \mapsto -3.5^\circ$, $1 \mapsto +3.5^\circ$).
+  \item \textbf{Continuous skew:} $\theta_{1:5}, \phi_{1:5}$ sampled uniformly from $[-4.5^\circ, +4.5^\circ]$ via \texttt{default\_rng(2026)} (or \texttt{mulberry32(2026)}).
+  \item \textbf{Mixed orthogonal/slanted:} $\theta_{1:5}$ and $\phi_{1:5}$ each drawn by $5$ uniform integer draws from the $7$-element list $[0^\circ, 0^\circ, -3.0^\circ, +3.0^\circ, -4.5^\circ, +4.5^\circ, 0^\circ]$ (with $3/7$ orthogonal probability).
+  \item \textbf{Data-encoded slopes:} $\mathbf{x}_{6:11}$ set $\theta_{1:5}$ and $\mathbf{x}_{11:16}$ set $\phi_{1:5}$ at $\pm 3.5^\circ$ ($0 \mapsto -3.5^\circ$, $1 \mapsto +3.5^\circ$).
 \end{itemize}
-These constants follow leaf-pixel-floor constraints: an $0.08S$ margin preserves clean background contrast for outer-corner detection under $\pm 35^\circ$ rotation; $(0.65, 1.35)$ weights create a $>2\times$ narrow-to-wide ratio while keeping narrow columns at $0.65L/6 \approx 0.1083L$; and capping data slopes at $\pm 3.5^\circ$ guarantees a minimum opposite-tilt interior width of $(0.65/6 - \tan 3.5^\circ)L = 0.0472L$. At $512\times 512$ ($L=430$\,px), this leaves $20.3$\,px before subdivision, whereas at $256\times 256$ ($L=215$\,px) and $0.80\times$ downscaling it shrinks to $\approx 8.1$\,px, below the stroke-width and $58\%$-shrink sampling floor. Analytical intersections of the seven vertical and seven horizontal lines form a $7\times 7$ slanted quadrilateral lattice.
+These constants follow leaf-pixel-floor constraints: an $0.08S$ margin preserves background contrast for corner detection under $\pm 35^\circ$ rotation; $(0.65, 1.35)$ weights create a $>2\times$ narrow-to-wide ratio while keeping narrow columns at $0.65L/6 \approx 0.1083L$; and capping data slopes at $\pm 3.5^\circ$ guarantees a minimum opposite-tilt interior width of $(0.65/6 - \tan 3.5^\circ)L = 0.0472L$ ($20.3$\,px at $512\times 512$, shrinking to $\approx 8.1$\,px at $256\times 256$ under $0.80\times$ scaling). Analytical intersections of the seven vertical and seven horizontal lines form a $7\times 7$ slanted quadrilateral lattice.
 
-\subsection{Adaptive Cell Subdivisions and Color Palettes}
-Following the slope bits (if active), $36$ bits ($\mathbf{x}_{6:42}$ or $\mathbf{x}_{16:52}$) specify each coarse quadrilateral's subdivision: the first $20$ cells choose between a vertical or horizontal midpoint split, while the remaining $16$ cells remain unsplit or undergo a $2\times 2$ split, yielding $56$ to $104$ leaf quadrilaterals. Remaining codeword bits ($\mathbf{x}_{42:127}$ or $\mathbf{x}_{52:127}$) map sequentially to leaf colors; any excess leaves receive deterministic decorative colors directly from the active palette $\mathcal{P}$ via $(i \cdot 3 + |\text{leaves}|) \bmod |\mathcal{P}|$. Because the decoder slices the recovered bit stream to the first $127$ bits, decorative leaves never corrupt payload bits.
+\subsection{Adaptive Subdivisions, Palettes, and Capacity Accounting}
+Following the slope bits (if active), $36$ bits ($\mathbf{x}_{6:42}$ or $\mathbf{x}_{16:52}$) specify each coarse quadrilateral's subdivision: the first $20$ cells choose between a vertical or horizontal midpoint split, while the remaining $16$ cells remain unsplit or undergo a $2\times 2$ split, yielding $56$ to $104$ total leaf quadrilaterals. Remaining codeword bits ($\mathbf{x}_{42:127}$ or $\mathbf{x}_{52:127}$, padded with one trailing zero bit for $2$-bit alignment) map sequentially to leaf colors; excess leaves receive deterministic decorative colors from the active palette $\mathcal{P}$ via $(i \cdot 3 + |\text{leaves}|) \bmod |\mathcal{P}|$ and are ignored when the decoder slices to $127$ bits.
 
-We compare two palettes, reporting Euclidean RGB separation alongside CIELAB $\Delta E_{76}$ computed under standard IEC 61966-2-1 sRGB with D65 white point:
+Table~\ref{tab:capacity} distinguishes the \emph{implemented codeword capacity} ($127$ bits across all configurations) from the \emph{theoretical representational ceiling} ($220$--$364$ raw bits if every leaf carried data). We compare two palettes under IEC 61966-2-1 sRGB / D65 $\Delta E_{76}$:
 \begin{itemize}
-  \item \textbf{Classic \emph{De Stijl} (4 colors, 2 bits/leaf):} White $(248,246,240)$, Red $(212,43,35)$, Blue $(28,76,163)$, Yellow $(242,196,28)$; minimum separation is $156.07$ RGB and $\Delta E_{76} = 76.78$ (Red--Yellow).
-  \item \textbf{Extended Max-Sep (8 colors, 3 bits/leaf):} adds Green $(34,168,72)$, Cyan $(24,186,204)$, Purple $(148,48,176)$, Pink $(238,118,172)$; minimum separation is $114.09$ RGB (Purple--Pink) and $\Delta E_{76} = 42.44$ (Blue--Purple), exceeding the $74.22$ RGB separation of an orange-containing alternative with Orange $(238,122,24)$ against Yellow ($\Delta E_{76} = 42.73$) while reserving neutral bright cells for White.
+  \item \textbf{Classic \emph{De Stijl} (4 colors, 2 bits/leaf):} White $(248,246,240)$, Red $(212,43,35)$, Blue $(28,76,163)$, Yellow $(242,196,28)$; minimum separation $156.07$ RGB, $\Delta E_{76} = 76.78$ (Red--Yellow).
+  \item \textbf{Extended Max-Sep (8 colors, 3 bits/leaf):} adds Green $(34,168,72)$, Cyan $(24,186,204)$, Purple $(148,48,176)$, Pink $(238,118,172)$; minimum separation $114.09$ RGB (Purple--Pink), $\Delta E_{76} = 42.44$ (Blue--Purple), exceeding the $74.22$ RGB separation of an orange-containing alternative with Orange $(238,122,24)$ against Yellow ($\Delta E_{76} = 42.73$).
 \end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{Implemented 127-bit codeword allocation and leaf utilization ($56$--$104$ total leaves) versus theoretical representational ceiling.}
+  \label{tab:capacity}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Configuration & Prop./Slope/Subdiv.\ Bits & Color Bits & Data Leaves & Decorative Leaves & Codeword Bits & Representational Ceiling \\
+    \midrule
+    Classic (4c), Std.\ Slope & $6 + 0 + 36 = 42$ & $85$ & $43$ & $13$--$61$ & $127$ & $154$--$250$ \\
+    Classic (4c), Data Slope  & $6 + 10 + 36 = 52$ & $75$ & $38$ & $18$--$66$ & $127$ & $164$--$260$ \\
+    Extended (8c), Std.\ Slope & $6 + 0 + 36 = 42$ & $85$ & $29$ & $27$--$75$ & $127$ & $210$--$354$ \\
+    Extended (8c), Data Slope  & $6 + 10 + 36 = 52$ & $75$ & $25$ & $31$--$79$ & $127$ & $220$--$364$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
 
 \begin{figure}[t]
   \centering
@@ -107,35 +124,35 @@ We compare two palettes, reporting Euclidean RGB separation alongside CIELAB $\D
 \end{figure}
 
 \section{Perspective-Resilient Radon and Homography Decoding}
-Decoding recovers the embedded message in four stages (Figure~\ref{fig:pipeline}):
+Decoding separates geometric localization from BCH error correction across four stages (Figure~\ref{fig:pipeline}):
 \begin{enumerate}
-  \item \textbf{Outer-frame homography rectification:} Pixels on the dark outer border are segmented via an adaptive threshold at $30\%$ of the dynamic range between the $5$th and $90$th luminance percentiles ($P_{5}$ and $P_{90}$). Extremal $(x+y, x-y)$ coordinates locate the four outer corners, and a projective homography warps the painting to $512\times 512$. \emph{Operational envelope:} reliable rectification requires an unoccluded outer border darker than the background by at least $30\%$ of image dynamic range.
-  \item \textbf{2D Radon coarse-line tracking:} Dark non-chromatic pixels ($\text{gray} < 0.45\,P_{90}$ and $\max-\min < 60$, separating neutral black strokes from saturated fills) are averaged across a $5$-pixel perpendicular band so coarse lines ($\approx 7$\,px) dominate interior subdivision lines ($\approx 4$\,px). Each of the ten internal coarse lines is tracked independently inside its strip window by maximizing the discrete Radon integral over $(x_{\text{mid}}, \theta)$ for $\theta \in [-7^\circ, +7^\circ]$ in $0.5^\circ$ steps ($15$ quantization levels / $14$ intervals between $-3.5^\circ$ and $+3.5^\circ$).
-  \item \textbf{Geometry, slope, and subdivision recovery:} Midpoint spacings recover the $6$ proportion bits; endpoint displacement signs ($\Delta x$ or $\Delta y$) yield the $10$ slope bits in data mode; and oriented normal-band scoring ($\pm 4$\,px) classifies each cell's subdivision.
-  \item \textbf{White-balanced color classification and BCH decoding:} Each leaf is shrunk to $58\%$ around its centroid and sampled on a $5\times 5$ bilinear grid via channel-wise median RGB. Low-saturation bright leaves ($>60$th brightness percentile) estimate white balance before nearest-neighbor classification, XOR unmasking with $\mathbf{w}$, and $\mathrm{BCH}(127,92,t=5)$ decoding.
+  \item \textbf{Outer-frame homography rectification:} Pixels on the dark outer border are segmented at $30\%$ of the dynamic range between the $5$th and $90$th luminance percentiles ($P_5, P_{90}$). Extremal $(x+y, x-y)$ coordinates locate the four outer corners, and a projective homography warps the image to $512\times 512$. \emph{Operational envelope:} reliable rectification assumes an unoccluded outer border darker than the background by $\ge 30\%$ of dynamic range.
+  \item \textbf{2D Radon coarse-line tracking:} Dark non-chromatic pixels ($\text{gray} < 0.45\,P_{90}$ and $\max-\min < 60$) are averaged over a $5$-pixel perpendicular band so coarse lines ($\approx 7$\,px) dominate interior subdivision lines ($\approx 4$\,px). Unlike a global Hough accumulator~\citep{duda1972use}, we evaluate the discrete Radon line integral~\citep{radon1917uber,beylkin1987discrete} independently inside five strip windows ($[0.06, 0.27]$, $[1/3 \pm 0.06]$, $[1/3+0.06, 1/3+0.27]$, $[2/3 \pm 0.06]$, $[2/3+0.06, 2/3+0.27]$) over $\theta \in [-7^\circ, +7^\circ]$ in $0.5^\circ$ increments ($29$ candidate angles total; $15$ quantization levels / $14$ intervals within $[-3.5^\circ, +3.5^\circ]$), selecting the global maximum per window.
+  \item \textbf{Geometric reconstruction:} Midpoint spacings recover the $6$ proportion bits; endpoint displacement signs ($\Delta x$ or $\Delta y$) yield the $10$ slope bits in data mode. For each coarse cell, oriented normal-band scoring ($\pm 4$\,px around the vertical and horizontal midpoint bisectors) compares $v_{\text{score}}$ vs.\ $h_{\text{score}}$ (cells $0$--$19$) or tests $\min(v_{\text{score}}, h_{\text{score}}) > 0.55$ (cells $20$--$35$).
+  \item \textbf{White-balanced color classification and BCH decoding:} Each leaf is shrunk to $58\%$ around its centroid and sampled on a $5\times 5$ bilinear grid via channel-wise median RGB. Low-saturation bright leaves ($\text{sat} < 45$, brightness $> P_{60}$) estimate a global white-balance gain (falling back to raw RGBs if none qualify) before nearest-neighbor Euclidean classification in gamma-encoded sRGB, slicing to $127$ bits, XOR unmasking with $\mathbf{w}$, and $\mathrm{BCH}(127,92,t=5)$ decoding (returning a valid message, decoding failure \texttt{errs=-1}, or miscorrection).
 \end{enumerate}
 
 \section{Experimental Evaluation}
-All experiments use the open-source Python implementation (\url{https://github.com/leolca/prime_visual_algebra}, commit \texttt{ee1e004}, MIT license), with PRNG seeds \texttt{default\_rng(42)} (multi-payload baseline), \texttt{default\_rng(123)} (stress sweeps), and \texttt{default\_rng(77)} (sensitivity and $256\times 256$ attribution).
+Experiments ran on Linux \texttt{7.3.0-11-generic} (\texttt{x86\_64}), Python \texttt{3.14.8}, NumPy \texttt{2.4.6}, OpenCV \texttt{5.1.0}, and Pillow \texttt{12.3.0} using our MIT-licensed repository (\url{https://github.com/leolca/prime_visual_algebra}, commit \texttt{fd8c64c}). Perspective skew $p$ is defined as a projective warp displacing the top corners inward by $(dx, dy) = (pW, pH)$ (and $(dx, 0.5\,dy)$ at top-right, $(0, -0.5\,dy)$ at bottom-left), applied alongside random rotation in $[-35^\circ, +35^\circ]$, scale in $[0.80, 1.20]$, brightness in $[0.75, 1.05]$, JPEG $q=75$, and noise $\sigma=8$.
 
-\subsection{Multi-Payload Ablation and Per-Channel Error Attribution}
-We evaluated all six configurations across four diverse payloads---empty (\texttt{""}), multibyte UTF-8 (\texttt{"Ol\'a!"}), $9$-byte ASCII (\texttt{"MathArts!"}), and $11$-byte maximum (\texttt{"Mondrian026"})---at $100$ trials per payload ($400$ trials per configuration, $2{,}400$ total) at $512\times 512$ under random rotation $\pm 35^\circ$, scale $0.80$--$1.20\times$, perspective $\pm 0.10$, brightness $0.75$--$1.05$, JPEG $q=75$, and noise $\sigma=8$. Table~\ref{tab:benchmark} reports overall accuracy and per-channel bit-error rates (BER): all six configurations achieve $99.5\%$--$100.0\%$ post-BCH recovery, with $0.000\%$ BER on proportions and data slopes, $0.000\%$--$0.117\%$ on colors, and $0.458\%$--$0.931\%$ on subdivisions, identifying subdivision classification as the primary baseline error source.
+\subsection{Multi-Payload, Random-Payload, and Per-Channel Error Analysis}
+We tested all six configurations across four payloads---empty (\texttt{""}), multibyte UTF-8 (\texttt{"Ol\'a!"}), $9$-byte ASCII (\texttt{"MathArts!"}), and $11$-byte maximum (\texttt{"Mondrian026"})---at $100$ trials/payload ($400$ trials/config, $2{,}400$ total, \texttt{default\_rng(42)}). Table~\ref{tab:benchmark} reports micro-averaged per-channel BER (total channel bit errors divided by total channel bits across all $400$ trials): all configs achieve $99.5\%$--$100.0\%$ post-BCH recovery, with $0.000\%$ BER on proportions and data slopes, $0.000\%$--$0.117\%$ on colors, and $0.458\%$--$0.931\%$ on subdivisions. On $20$ random $92$-bit payloads ($200$ trials/mode, \texttt{default\_rng(404)}), Extended Mixed achieved $198/200$ ($99.0\%$, $95\%$ CI $[96.4\%, 99.9\%]$, $2$ decoding failures, $0$ miscorrections) and Classic Data achieved $200/200$ ($100.0\%$, $95\%$ CI $[98.2\%, 100.0\%]$, $0$ failures, $0$ miscorrections).
 
 \begin{table}[t]
   \centering
-  \caption{Multi-payload ($4$ payloads $\times 100$ trials $= 400$ trials/config) ablation and per-channel BER under rotation ($\pm 35^\circ$), scale ($0.80$--$1.20\times$), perspective ($\pm 0.10$), brightness ($0.75$--$1.05$), JPEG ($q=75$), and noise ($\sigma=8$).}
+  \caption{Multi-payload ($4$ payloads $\times 100 = 400$ trials/config) ablation with $95\%$ CIs and micro-averaged per-channel BER (``---'' indicates non-data slope mode).}
   \label{tab:benchmark}
   \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lcccccc@{}}
+  \begin{tabular}{@{}lccccccc@{}}
     \toprule
-    Configuration & Raw Bit Acc.\ (\%) & BCH Msgs (\%) & Prop.\ BER (\%) & Slope BER (\%) & Subdiv.\ BER (\%) & Color BER (\%) \\
+    Configuration & Raw Bit Acc.\ (\%) & BCH Msgs (\%) & 95\% CI (\%) & Prop.\ BER & Slope BER & Subdiv.\ BER & Color BER \\
     \midrule
-    Classic Cont.\ ($\pm 4.5^\circ$)  & $99.803$ & $100.0$ & $0.000$ & ---     & $0.681$ & $0.006$ \\
-    Classic Mixed ($\pm 4.5^\circ$)   & $99.673$ & $99.5$  & $0.000$ & ---     & $0.931$ & $0.094$ \\
-    Classic Data ($\pm 3.5^\circ$)    & $99.762$ & $100.0$ & $0.000$ & $0.000$ & $0.785$ & $0.027$ \\
-    Extended Cont.\ ($\pm 4.5^\circ$) & $99.864$ & $100.0$ & $0.000$ & ---     & $0.479$ & $0.000$ \\
-    Extended Mixed ($\pm 4.5^\circ$)  & $99.787$ & $100.0$ & $0.000$ & ---     & $0.750$ & $0.000$ \\
-    Extended Data ($\pm 3.5^\circ$)   & $99.801$ & $100.0$ & $0.000$ & $0.000$ & $0.458$ & $0.117$ \\
+    Classic Cont.\ ($\pm 4.5^\circ$)  & $99.803$ & $100.0$ ($0$ fail) & $[99.1, 100.0]$ & $0.000\%$ & ---       & $0.681\%$ & $0.006\%$ \\
+    Classic Mixed ($\pm 4.5^\circ$)   & $99.673$ & $99.5$ ($2$ fail)  & $[98.2, 99.9]$  & $0.000\%$ & ---       & $0.931\%$ & $0.094\%$ \\
+    Classic Data ($\pm 3.5^\circ$)    & $99.762$ & $100.0$ ($0$ fail) & $[99.1, 100.0]$ & $0.000\%$ & $0.000\%$ & $0.785\%$ & $0.027\%$ \\
+    Extended Cont.\ ($\pm 4.5^\circ$) & $99.864$ & $100.0$ ($0$ fail) & $[99.1, 100.0]$ & $0.000\%$ & ---       & $0.479\%$ & $0.000\%$ \\
+    Extended Mixed ($\pm 4.5^\circ$)  & $99.787$ & $100.0$ ($0$ fail) & $[99.1, 100.0]$ & $0.000\%$ & ---       & $0.750\%$ & $0.000\%$ \\
+    Extended Data ($\pm 3.5^\circ$)   & $99.801$ & $100.0$ ($0$ fail) & $[99.1, 100.0]$ & $0.000\%$ & $0.000\%$ & $0.458\%$ & $0.117\%$ \\
     \bottomrule
   \end{tabular}}
 \end{table}
@@ -143,25 +160,20 @@ We evaluated all six configurations across four diverse payloads---empty (\textt
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig4_stress_and_qr.png}
-  \caption{100-trial failure-boundary sweeps (rotation $\pm 35^\circ$, scale $0.80$--$1.20\times$, brightness $0.75$--$1.05$) comparing Classic (4c), Extended (8c), Data-Slope (8c), an HCCB-style rigid 8-color baseline, and an OpenCV QR baseline across noise $\sigma$, perspective skew, and JPEG quality.}
+  \caption{100-trial failure-boundary sweeps comparing Classic (4c), Extended (8c), Data-Slope (8c), a rigid 8-color HCCB-inspired grid baseline, and an OpenCV Version-1 QR baseline across noise $\sigma$, perspective skew $p$, and JPEG quality $q$.}
   \label{fig:stress}
 \end{figure}
 
-\subsection{100-Trial Stress Sweeps, HCCB and QR Baselines, and Failure Attribution}
-To tighten confidence intervals around failure boundaries and benchmark against both monochrome and color codes, we ran $100$ trials per point on \texttt{"MathArts!"} at $512\times 512$, comparing Classic, Extended, Data-Slope, an OpenCV QR baseline ($19.0$\,ms decode vs.\ $71.5$\,ms for Mondrian), and an HCCB-style rigid $7\times 7$ eight-color grid baseline sharing our outer border and BCH codeword (Figure~\ref{fig:stress}).
-\begin{itemize}
-  \item \textbf{Noise boundary:} All three Mondrian modes hold $100\%$ recovery ($95\%$ Clopper--Pearson CI $[96.4\%, 100\%]$) through $\sigma = 25$, outperforming both HCCB ($85\%$) and QR ($91\%$), before dropping to $70\%$--$71\%$ at $\sigma = 30$ and $55\%$ at $\sigma = 35$ (vs.\ HCCB $31\%$--$20\%$, QR $91\%$--$88\%$). At $\sigma = 30$ ($29$ Extended BCH overflows), color errors ($984$ bits) dominate subdivision ($444$) and proportion ($75$) errors.
-  \item \textbf{Perspective boundary:} Mondrian holds $98\%$--$100\%$ through $p = 0.20$; at $p = 0.25$, Data-Slope ($96\%$) and Classic ($97\%$) match HCCB ($97\%$) and outperform QR ($88\%$), while Extended drops to $81\%$ ($155$ color vs.\ $124$ subdivision error bits across $19$ overflows).
-  \item \textbf{JPEG boundary:} Rigid HCCB ($100\%$ down to $q = 10$) and QR ($99\%$--$100\%$) outperform Mondrian under extreme compression: Classic holds $97\%$--$99\%$ down to $q = 20$ ($72\%$ at $q = 10$), while Extended drops to $93\%$ at $q = 45$, $84\%$ at $q = 30$, and $68\%$ at $q = 10$. At $q = 30$ ($16$ Extended overflows), subdivision errors ($93$ bits) dominate color errors ($20$ bits) because thin $4$\,px sub-lines blur under JPEG quantization.
-\end{itemize}
+\subsection{100-Trial Boundary Sweeps, Combined 2D Stress, and Baselines}
+We ran $100$ trials/point on \texttt{"MathArts!"} at $512\times 512$ (\texttt{default\_rng(123)}), comparing against OpenCV's \texttt{QRCodeDetector} (Version-1, EC Level M, byte mode, $19.0$\,ms decode vs.\ $71.5$\,ms for Mondrian) and a controlled HCCB-inspired rigid $7\times 7$ eight-color grid sharing our outer border and BCH codeword (Figure~\ref{fig:stress}). Under individual sweeps, all Mondrian modes hold $100\%$ recovery ($95\%$ CI $[96.4\%, 100\%]$) through $\sigma=25$ (vs.\ rigid 8c $85\%$, QR $91\%$), dropping to $70\%$--$71\%$ at $\sigma=30$ ($984$ color vs.\ $444$ subdivision error bits across $29$ Extended overflows). Under perspective skew, Mondrian holds $98\%$--$100\%$ through $p=0.20$ and $96\%$--$97\%$ (Data/Classic) at $p=0.25$ (vs.\ QR $88\%$). Under extreme JPEG compression, rigid 8c ($100\%$ down to $q=10$) and QR ($99\%$--$100\%$) outperform Mondrian Extended ($84\%$ at $q=30$, dominated by $93$ subdivision vs.\ $20$ color error bits).
 
-\subsection{Threshold Sensitivity and \texorpdfstring{$256\times 256$}{256x256} Failure Attribution}
-Perturbing the dark-line luminance threshold ($\{0.35, 0.45, 0.55\} P_{90}$) and centroid shrink fraction ($\{0.48, 0.58, 0.68\}$) across $100$ Extended Mixed trials yields $99.512\%$--$99.630\%$ raw bit accuracy and $100/100$ post-BCH recovery in all $9$ combinations, confirming low parameter sensitivity. Across resolutions, $512\times 512$ ($0.7$\,ms encode, $71.5$\,ms decode) and $1024\times 1024$ ($1.2$\,ms encode, $134.0$\,ms decode) achieve $30/30$ ($100\%$) recovery, whereas $256\times 256$ fails ($0/30$): per-channel attribution shows $0.00\%$ proportion BER and $0.08\%$ color BER, but $20.37\%$ subdivision BER ($\approx 7.3$ bit errors $> t=5$) as narrow sub-cells collapse into the $\pm 4$\,px normal-band scorer.
+In a combined $2$D sweep (\texttt{default\_rng(505)}, $50$ trials/cell across $\sigma \in \{0,10,20\} \times p \in \{0.0,0.1,0.2\}$ in Extended Data mode), all $9$ cells achieved $50/50$ ($100\%$) recovery, confirming simultaneous resilience at $\sigma=20$ and $p=0.20$. Measuring geometric reconstruction directly over $50$ trials, mean absolute coarse-line error remains $0.74$\,px / $0.08^\circ$ at $\sigma=8$ and $0.67$\,px / $0.06^\circ$ at $\sigma=25$, rising to $7.80$\,px / $1.22^\circ$ at $\sigma=30$ as Radon peaks drift into noise.
+
+\subsection{Threshold Sensitivity and Intermediate Resolution Floor}
+Perturbing the dark-line threshold ($\{0.35, 0.45, 0.55\} P_{90}$) and centroid shrink ($\{0.48, 0.58, 0.68\}$) across $100$ Extended Mixed trials yields $99.512\%$--$99.630\%$ raw bit accuracy and $100/100$ BCH recovery in all $9$ combinations. Across intermediate resolutions ($50$ trials each, \texttt{default\_rng(303)}), both palettes fail at $256\times 256$ and $320\times 320$ ($0/50$, $95\%$ CI $[0.0\%, 7.1\%]$; at $256\times 256$, subdivision BER reaches $20.37\%$ vs.\ $0.00\%$ proportion and $0.08\%$ color BER), transition through $384\times 384$ (Classic $94.0\%$, Extended $68.0\%$) and $448\times 448$ (Classic $80.0\%$, Extended $70.0\%$), and reach $50/50$ ($100\%$, CI $[92.9\%, 100.0\%]$) at $512\times 512$.
 
 \section{Discussion, Limitations, and Conclusion}
-Decoupling internal line slopes from an orthogonal outer square frame and tracking each line via 2D discrete Radon integration enables Mondrian-style compositions to encode $92$-bit BCH-protected messages with strong resilience to noise ($\sigma \le 25$) and perspective skew ($p \le 0.20$), making the substrate well suited for aesthetic short-link codes, museum exhibit labels, and branded fiducials. With $56$--$104$ leaves at $3$ bits/leaf ($168$--$312$ color bits) plus $52$ geometry/slope/subdivision bits in data mode, the canvas provides $220$--$364$ raw bits ($1.73\times$--$2.87\times$ the $127$-bit codeword); upgrading to $\mathrm{BCH}(255,199,t=7)$ ($78\%$ vs.\ $72\%$ rate) would require finer leaves that narrow the JPEG margin.
-
-\emph{Acknowledged limitations:} All experiments in this study rely on synthetic homography, noise, and JPEG pipelines rather than physical camera captures under non-uniform illumination or partial border occlusion, and the aesthetic advantage over QR and HCCB codes is argued by design rather than measured via a human perceptual study. Addressing real-world mobile capture and controlled user ratings remains essential next work.
+Decoupling internal line slopes from an orthogonal outer square frame and tracking each line via 2D discrete Radon integration enables Mondrian-style compositions to carry $92$-bit BCH-protected messages across four coupled geometric and chromatic channels. Potential applications include aesthetic short-link codes, museum exhibit labels, and branded fiducials, though practical deployment remains subject to two \emph{acknowledged limitations}: all experiments use synthetic image degradations rather than physical camera captures under non-uniform illumination or partial border occlusion, and the aesthetic preference over QR or rigid color codes has not yet been measured in a human perceptual study.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

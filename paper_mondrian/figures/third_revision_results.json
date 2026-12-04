@@ -1,0 +1,233 @@
+{
+  "env": {
+    "os": "Linux-7.3.0-11-generic-x86_64-with-glibc2.44",
+    "python": "3.14.8",
+    "numpy": "2.4.6",
+    "opencv": "5.1.0",
+    "pillow": "12.3.0",
+    "bch_gen_len": 36,
+    "bch_gen_hex": "0xe11ca9b57"
+  },
+  "intermediate_res": [
+    {
+      "size": 256,
+      "palette": "classic",
+      "ok": 0,
+      "trials": 50,
+      "pct": 0.0,
+      "ci95": [
+        0.0,
+        7.1
+      ]
+    },
+    {
+      "size": 256,
+      "palette": "extended",
+      "ok": 0,
+      "trials": 50,
+      "pct": 0.0,
+      "ci95": [
+        0.0,
+        7.1
+      ]
+    },
+    {
+      "size": 320,
+      "palette": "classic",
+      "ok": 0,
+      "trials": 50,
+      "pct": 0.0,
+      "ci95": [
+        0.0,
+        7.1
+      ]
+    },
+    {
+      "size": 320,
+      "palette": "extended",
+      "ok": 0,
+      "trials": 50,
+      "pct": 0.0,
+      "ci95": [
+        0.0,
+        7.1
+      ]
+    },
+    {
+      "size": 384,
+      "palette": "classic",
+      "ok": 47,
+      "trials": 50,
+      "pct": 94.0,
+      "ci95": [
+        83.5,
+        98.7
+      ]
+    },
+    {
+      "size": 384,
+      "palette": "extended",
+      "ok": 34,
+      "trials": 50,
+      "pct": 68.0,
+      "ci95": [
+        53.3,
+        80.5
+      ]
+    },
+    {
+      "size": 448,
+      "palette": "classic",
+      "ok": 40,
+      "trials": 50,
+      "pct": 80.0,
+      "ci95": [
+        66.3,
+        90.0
+      ]
+    },
+    {
+      "size": 448,
+      "palette": "extended",
+      "ok": 35,
+      "trials": 50,
+      "pct": 70.0,
+      "ci95": [
+        55.4,
+        82.1
+      ]
+    },
+    {
+      "size": 512,
+      "palette": "classic",
+      "ok": 50,
+      "trials": 50,
+      "pct": 100.0,
+      "ci95": [
+        92.9,
+        100.0
+      ]
+    },
+    {
+      "size": 512,
+      "palette": "extended",
+      "ok": 50,
+      "trials": 50,
+      "pct": 100.0,
+      "ci95": [
+        92.9,
+        100.0
+      ]
+    }
+  ],
+  "random_payloads": [
+    {
+      "mode": "extended/mixed",
+      "valid_ok": 198,
+      "decode_fail": 2,
+      "miscorrection": 0,
+      "trials": 200,
+      "pct": 99.0,
+      "ci95": [
+        96.4,
+        99.9
+      ]
+    },
+    {
+      "mode": "classic/data",
+      "valid_ok": 200,
+      "decode_fail": 0,
+      "miscorrection": 0,
+      "trials": 200,
+      "pct": 100.0,
+      "ci95": [
+        98.2,
+        100.0
+      ]
+    }
+  ],
+  "combined_geom": {
+    "grid_2d": [
+      {
+        "sigma": 0.0,
+        "persp": 0.0,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      },
+      {
+        "sigma": 0.0,
+        "persp": 0.1,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      },
+      {
+        "sigma": 0.0,
+        "persp": 0.2,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      },
+      {
+        "sigma": 10.0,
+        "persp": 0.0,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      },
+      {
+        "sigma": 10.0,
+        "persp": 0.1,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      },
+      {
+        "sigma": 10.0,
+        "persp": 0.2,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      },
+      {
+        "sigma": 20.0,
+        "persp": 0.0,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      },
+      {
+        "sigma": 20.0,
+        "persp": 0.1,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      },
+      {
+        "sigma": 20.0,
+        "persp": 0.2,
+        "ok": 50,
+        "trials": 50,
+        "pct": 100.0
+      }
+    ],
+    "geom_errs": [
+      {
+        "sigma": 8.0,
+        "mae_pos_px": 0.74,
+        "mae_ang_deg": 0.08
+      },
+      {
+        "sigma": 25.0,
+        "mae_pos_px": 0.67,
+        "mae_ang_deg": 0.06
+      },
+      {
+        "sigma": 30.0,
+        "mae_pos_px": 7.8,
+        "mae_ang_deg": 1.22
+      }
+    ]
+  }
+}

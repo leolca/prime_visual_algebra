@@ -1,0 +1,86 @@
+[
+  {
+    "file": "IMG_20261204_163147.jpg",
+    "size": "3000x4000",
+    "decoded": "MathArts!",
+    "bch_errs": 0,
+    "area_pct": 15.24
+  },
+  {
+    "file": "IMG_20261204_163154.jpg",
+    "size": "3000x4000",
+    "decoded": "MathArts!",
+    "bch_errs": 1,
+    "area_pct": 20.64
+  },
+  {
+    "file": "IMG_20261204_163310.jpg",
+    "size": "3000x4000",
+    "decoded": null,
+    "bch_errs": -1,
+    "area_pct": 12.8
+  },
+  {
+    "file": "IMG_20261204_163328.jpg",
+    "size": "3000x4000",
+    "decoded": null,
+    "bch_errs": -1,
+    "area_pct": 10.8
+  },
+  {
+    "file": "IMG_20261204_163356.jpg",
+    "size": "3000x4000",
+    "decoded": "UFT8Message",
+    "bch_errs": 3,
+    "area_pct": 27.06
+  },
+  {
+    "file": "IMG_20261204_163545.jpg",
+    "size": "3000x4000",
+    "decoded": "BinaryXOR",
+    "bch_errs": 1,
+    "area_pct": 13.89
+  },
+  {
+    "file": "IMG_20261204_163613.jpg",
+    "size": "3000x4000",
+    "decoded": null,
+    "bch_errs": -1,
+    "area_pct": 72.57
+  },
+  {
+    "file": "IMG_20261204_163634.jpg",
+    "size": "3000x4000",
+    "decoded": null,
+    "bch_errs": -1,
+    "area_pct": 73.75
+  },
+  {
+    "file": "IMG_20261204_163652.jpg",
+    "size": "3000x4000",
+    "decoded": null,
+    "bch_errs": -1,
+    "area_pct": 6.79
+  },
+  {
+    "file": "IMG_20261204_163710.jpg",
+    "size": "3000x4000",
+    "decoded": "watercolor",
+    "bch_errs": 0,
+    "area_pct": 16.55
+  },
+  {
+    "file": "IMG_20261204_163730.jpg",
+    "size": "3000x4000",
+    "decoded": "superpositi",
+    "bch_errs": 1,
+    "area_pct": 21.37
+  },
+  {
+    "file": "IMG_20261204_163750.jpg",
+    "size": "2448x3264",
+    "decoded": null,
+    "bch_errs": -1,
+    "area_pct": 7.02
+  }
+]

@@ -357,7 +357,11 @@ def _sample_quad_rgb(arr: np.ndarray, q) -> np.ndarray:
             ix = int(np.clip(round(float(p[0])), 0, W - 1))
             iy = int(np.clip(round(float(p[1])), 0, H - 1))
             samples.append(arr[iy, ix])
-    return np.median(np.array(samples, dtype=np.float32), axis=0)
+    s = np.array(samples, dtype=np.float32)
+    br_vals = np.mean(s, axis=1)
+    # Reject dark border stroke pixels if bright interior pixels exist
+    non_dark = s[br_vals > np.percentile(br_vals, 40)]
+    return np.median(non_dark if len(non_dark) > 0 else s, axis=0)
 
 
 def _line_dark_score(dark: np.ndarray, p0: Tuple[float, float], p1: Tuple[float, float]) -> float:
@@ -379,15 +383,13 @@ def _line_dark_score(dark: np.ndarray, p0: Tuple[float, float], p1: Tuple[float,
     return best
 
 
-def decode_bits_mondrian(
-    img: Image.Image,
+def _decode_rectified_bits_mondrian(
+    arr: np.ndarray,
     n_bits: int = 127,
-    target_size: int = 512,
     slope_mode: str = "continuous",
     palette_mode: str = "classic",
 ) -> List[int]:
-    rect = _rectify_mondrian(img, target_size=target_size)
-    arr = np.array(rect, dtype=np.float32)
+    """Decode n_bits from an already-rectified canonical square RGB array."""
 
     gray = np.mean(arr, axis=2)
     sat = np.max(arr, axis=2) - np.min(arr, axis=2)
@@ -443,7 +445,9 @@ def decode_bits_mondrian(
     rgbs = np.array(cell_rgbs, dtype=np.float32)
     cell_sat = np.max(rgbs, axis=1) - np.min(rgbs, axis=1)
     cell_bright = np.mean(rgbs, axis=1)
-    white_cands = rgbs[(cell_sat < 45.0) & (cell_bright > np.percentile(cell_bright, 60))]
+    white_cands = rgbs[(cell_sat < 25.0) & (cell_bright > np.percentile(cell_bright, 60))]
+    if len(white_cands) == 0:
+        white_cands = rgbs[(cell_sat < 45.0) & (cell_bright > np.percentile(cell_bright, 60))]
     if len(white_cands) > 0:
         wb_ref = np.median(white_cands, axis=0)
         rgbs = np.clip(rgbs * (palette[0][1] / np.maximum(wb_ref, 30.0)), 0.0, 255.0)
@@ -458,10 +462,19 @@ def decode_bits_mondrian(
     return (col_bits + row_bits + slope_bits + sub_bits + color_bits)[:n_bits]
 
 
-def decode_message_mondrian(
-    img: Image.Image, slope_mode: str = "continuous", palette_mode: str = "classic"
-) -> Tuple[str, int]:
-    rx_bits = decode_bits_mondrian(img, n_bits=127, slope_mode=slope_mode, palette_mode=palette_mode)
+def decode_bits_mondrian(
+    img: Image.Image,
+    n_bits: int = 127,
+    target_size: int = 512,
+    slope_mode: str = "continuous",
+    palette_mode: str = "classic",
+) -> List[int]:
+    rect = _rectify_mondrian(img, target_size=target_size)
+    arr = np.array(rect, dtype=np.float32)
+    return _decode_rectified_bits_mondrian(arr, n_bits=n_bits, slope_mode=slope_mode, palette_mode=palette_mode)
+
+
+def _decode_bch_to_str(rx_bits: List[int]) -> Tuple[str, int]:
     unmasked = [b ^ m for b, m in zip(rx_bits, WHITENING_MASK_127)]
     msg_bits, errs = bch127_92_decode(unmasked)
     msg_len = 0
@@ -475,6 +488,97 @@ def decode_message_mondrian(
             val = (val << 1) | msg_bits[4 + 8 * i + b]
         out.append(val)
     return out.decode("utf-8", errors="replace"), errs
+
+
+def decode_message_mondrian(
+    img: Image.Image, slope_mode: str = "continuous", palette_mode: str = "classic"
+) -> Tuple[str, int]:
+    rx_bits = decode_bits_mondrian(img, n_bits=127, slope_mode=slope_mode, palette_mode=palette_mode)
+    return _decode_bch_to_str(rx_bits)
+
+
+def decode_camera_mondrian(
+    img: Image.Image,
+    slope_mode: str = "mixed",
+    palette_mode: str = "extended",
+    target_size: int = 512,
+) -> Tuple[str, int, np.ndarray | None]:
+    """Locate the outer black square in a cluttered camera capture via OpenCV contours and decode."""
+    import cv2
+    from PIL import ImageOps
+
+    rgb_im = ImageOps.exif_transpose(img).convert("RGB")
+    rgb_arr = np.array(rgb_im)
+    H, W = rgb_arr.shape[:2]
+    scale = min(1.0, 1200.0 / max(H, W))
+    small = cv2.resize(rgb_arr, (int(round(W * scale)), int(round(H * scale))), interpolation=cv2.INTER_AREA)
+    gray = cv2.cvtColor(small, cv2.COLOR_RGB2GRAY)
+    blur = cv2.GaussianBlur(gray, (5, 5), 0)
+    sh, sw = gray.shape
+
+    masks = [
+        cv2.adaptiveThreshold(blur, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 51, 8),
+        cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1],
+    ]
+    for k in (0.25, 0.35, 0.45, 0.55):
+        th = np.percentile(blur, 5) + k * (np.percentile(blur, 95) - np.percentile(blur, 5))
+        masks.append((blur < th).astype(np.uint8) * 255)
+
+    cands = []
+    for mask in masks:
+        cnts, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        for cnt in cnts:
+            area = cv2.contourArea(cnt)
+            if area < 0.005 * sh * sw or area > 0.85 * sh * sw:
+                continue
+            approx = cv2.approxPolyDP(cnt, 0.025 * cv2.arcLength(cnt, True), True)
+            if len(approx) == 4 and cv2.isContourConvex(approx):
+                pts4 = approx.reshape(4, 2).astype(np.float64)
+                s, d = pts4[:, 0] + pts4[:, 1], pts4[:, 0] - pts4[:, 1]
+                q = np.array([pts4[np.argmin(s)], pts4[np.argmax(d)], pts4[np.argmax(s)], pts4[np.argmin(d)]], dtype=np.float64)
+                lens = [np.linalg.norm(q[(i + 1) % 4] - q[i]) for i in range(4)]
+                if min(lens) < 0.55 * max(lens):
+                    continue
+                x0, y0 = int(max(0, q[:, 0].min())), int(max(0, q[:, 1].min()))
+                x1, y1 = int(min(sw, q[:, 0].max())), int(min(sh, q[:, 1].max()))
+                patch = gray[y0:y1, x0:x1]
+                if patch.size == 0 or np.percentile(patch, 80) < 90 or np.std(patch) < 25:
+                    continue
+                ctr = np.mean(q, axis=0)
+                q_in = ctr + 0.99 * (q - ctr)
+                evals = [
+                    gray[int(np.clip(q_in[i][1] + t * (q_in[(i + 1) % 4][1] - q_in[i][1]), 0, sh - 1)),
+                         int(np.clip(q_in[i][0] + t * (q_in[(i + 1) % 4][0] - q_in[i][0]), 0, sw - 1))]
+                    for i in range(4) for t in np.linspace(0.1, 0.9, 12)
+                ]
+                cands.append((float(np.median(evals)), -area, q / scale))
+
+    cands.sort(key=lambda x: (x[0], x[1]))
+    uniq = []
+    for _, _, q in cands:
+        if all(np.max(np.abs(q - uq)) > 12 for uq in uniq):
+            uniq.append(q)
+
+    dst = np.array([[0, 0], [target_size - 1, 0], [target_size - 1, target_size - 1], [0, target_size - 1]], dtype=np.float64)
+    best: Tuple[str, int, np.ndarray | None] = ("", -1, uniq[0] if uniq else None)
+    for q0 in uniq[:8]:
+        ctr = np.mean(q0, axis=0)
+        for sc in (1.0, 0.985, 1.015):
+            q = ctr + sc * (q0 - ctr)
+            Hmat = _solve_homography(q, dst)
+            rect = rgb_im.transform(
+                (target_size, target_size), Image.Transform.PERSPECTIVE,
+                tuple(Hmat.flatten()[:8].tolist()), resample=Image.Resampling.BILINEAR,
+            )
+            rx_bits = _decode_rectified_bits_mondrian(
+                np.array(rect, dtype=np.float32), n_bits=127, slope_mode=slope_mode, palette_mode=palette_mode
+            )
+            rec, errs = _decode_bch_to_str(rx_bits)
+            if errs != -1 and (best[1] == -1 or errs < best[1]):
+                best = (rec, errs, q)
+            if best[1] != -1 and best[1] <= 2:
+                return best
+    return best
 
 
 def apply_perspective_rts_distortion(

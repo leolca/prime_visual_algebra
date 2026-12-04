@@ -1,0 +1,266 @@
+{
+  "palette": {
+    "classic": {
+      "min_rgb": 156.07,
+      "min_rgb_pair": "Red-Yellow",
+      "min_delta_e": 76.26,
+      "min_delta_e_pair": "Red-Yellow"
+    },
+    "extended": {
+      "min_rgb": 114.09,
+      "min_rgb_pair": "Purple-Pink",
+      "min_delta_e": 41.59,
+      "min_delta_e_pair": "Blue-Purple"
+    },
+    "rejected_yellow_orange": {
+      "min_rgb": 74.22,
+      "min_rgb_pair": "Yellow-Orange",
+      "min_delta_e": 42.15,
+      "min_delta_e_pair": "Yellow-Orange"
+    }
+  },
+  "sweeps": {
+    "noise_std": [
+      {
+        "val": 0,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 96.7
+      },
+      {
+        "val": 5,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      },
+      {
+        "val": 10,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 96.7
+      },
+      {
+        "val": 15,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 96.7
+      },
+      {
+        "val": 20,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 93.3
+      },
+      {
+        "val": 25,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 93.3
+      },
+      {
+        "val": 30,
+        "classic_pct": 83.3,
+        "extended_pct": 83.3,
+        "data_pct": 83.3,
+        "slope_bit_pct": 91.33,
+        "qr_pct": 93.3
+      },
+      {
+        "val": 35,
+        "classic_pct": 33.3,
+        "extended_pct": 33.3,
+        "data_pct": 30.0,
+        "slope_bit_pct": 66.33,
+        "qr_pct": 83.3
+      }
+    ],
+    "perspective": [
+      {
+        "val": 0.0,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 96.7
+      },
+      {
+        "val": 0.05,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      },
+      {
+        "val": 0.1,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 96.7
+      },
+      {
+        "val": 0.15,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      },
+      {
+        "val": 0.2,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      },
+      {
+        "val": 0.25,
+        "classic_pct": 93.3,
+        "extended_pct": 83.3,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 80.0
+      }
+    ],
+    "jpeg_quality": [
+      {
+        "val": 90,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      },
+      {
+        "val": 75,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 96.7
+      },
+      {
+        "val": 60,
+        "classic_pct": 100.0,
+        "extended_pct": 100.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      },
+      {
+        "val": 45,
+        "classic_pct": 100.0,
+        "extended_pct": 90.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 96.7
+      },
+      {
+        "val": 30,
+        "classic_pct": 100.0,
+        "extended_pct": 80.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      },
+      {
+        "val": 20,
+        "classic_pct": 100.0,
+        "extended_pct": 76.7,
+        "data_pct": 96.7,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      },
+      {
+        "val": 10,
+        "classic_pct": 80.0,
+        "extended_pct": 70.0,
+        "data_pct": 100.0,
+        "slope_bit_pct": 100.0,
+        "qr_pct": 100.0
+      }
+    ]
+  },
+  "edge": {
+    "payloads": [
+      {
+        "label": "Empty ('')",
+        "ok": 30,
+        "trials": 30,
+        "pct": 100.0
+      },
+      {
+        "label": "1-char ('A')",
+        "ok": 30,
+        "trials": 30,
+        "pct": 100.0
+      },
+      {
+        "label": "9-byte ('MathArts!')",
+        "ok": 30,
+        "trials": 30,
+        "pct": 100.0
+      },
+      {
+        "label": "11-byte max ('Mondrian026')",
+        "ok": 30,
+        "trials": 30,
+        "pct": 100.0
+      },
+      {
+        "label": "All-zeros (127b)",
+        "ok": 30,
+        "trials": 30,
+        "pct": 100.0,
+        "raw_bit_pct": 98.9
+      },
+      {
+        "label": "High-entropy (127b)",
+        "ok": 30,
+        "trials": 30,
+        "pct": 100.0,
+        "raw_bit_pct": 99.79
+      }
+    ],
+    "resolutions": [
+      {
+        "size": 256,
+        "ok": 0,
+        "trials": 30,
+        "pct": 0.0,
+        "enc_ms": 0.5,
+        "dec_ms": 54.4
+      },
+      {
+        "size": 512,
+        "ok": 30,
+        "trials": 30,
+        "pct": 100.0,
+        "enc_ms": 0.7,
+        "dec_ms": 71.5
+      },
+      {
+        "size": 1024,
+        "ok": 30,
+        "trials": 30,
+        "pct": 100.0,
+        "enc_ms": 1.2,
+        "dec_ms": 134.0
+      }
+    ]
+  }
+}

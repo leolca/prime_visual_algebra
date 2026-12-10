@@ -80,7 +80,20 @@ Because Hamming distance is invariant under translation by $\mathbf{w}$ ($d_H(\m
 \end{figure}
 
 \subsection{Coarse Asymmetric Grid, Internal Slopes, and Design Constants}
-Inside a square canvas of size $S \times S$ with outer margin $0.08S$ and inner span $L = 0.84S$, the first six bits $\mathbf{x}_{0:6}$ independently control the mid-canvas positions of the five internal vertical lines ($\mathbf{x}_{0:3}$) and five internal horizontal lines ($\mathbf{x}_{3:6}$). Specifically, for each adjacent column pair $(2i, 2i+1)$ with $i \in \{0,1,2\}$ (i.e., columns $(0,1)$, $(2,3)$, and $(4,5)$), bit $\mathbf{x}_i$ assigns strip weights $(w_{2i}, w_{2i+1}) = (0.65, 1.35)$ when $\mathbf{x}_i = 0$ and $(1.35, 0.65)$ when $\mathbf{x}_i = 1$; symmetrically, bit $\mathbf{x}_{3+i}$ assigns weights $(h_{2i}, h_{2i+1})$ to adjacent row pair $(2i, 2i+1)$. Normalizing cumulative sums over all six strips to $[0, L]$ yields seven line coordinates $\{x_c\}_{c=0}^6$ and $\{y_r\}_{r=0}^6$, where $c,r \in \{0,6\}$ denote the fixed outer square borders at $0$ and $L$, and $c,r \in \{1,\dots,5\}$ denote the five internal dividing lines (Figure~\ref{fig:bitmapping}).
+Inside a square canvas of size $S \times S$ with outer margin $0.08S$ and inner span $L = 0.84S$, the first six bits $\mathbf{x}_{0:6}$ control \emph{only} the mid-canvas positions of the five internal vertical lines ($\mathbf{x}_{0:3}$) and five internal horizontal lines ($\mathbf{x}_{3:6}$), while line slopes are set separately below. Specifically, for each adjacent column pair $(2i, 2i+1)$ with $i \in \{0,1,2\}$ (columns $(0,1)$, $(2,3)$, and $(4,5)$), bit $\mathbf{x}_i$ assigns strip weights $(w_{2i}, w_{2i+1}) = (0.65, 1.35)$ when $\mathbf{x}_i = 0$ and $(1.35, 0.65)$ when $\mathbf{x}_i = 1$; symmetrically, bit $\mathbf{x}_{3+i}$ assigns row weights $(h_{2i}, h_{2i+1})$ to adjacent row pair $(2i, 2i+1)$. Each internal line position is then the normalized cumulative sum of the preceding strip weights:
+\[
+  x_c = L \cdot \frac{\sum_{j=0}^{c-1} w_j}{\sum_{j=0}^{5} w_j}, \qquad
+  y_r = L \cdot \frac{\sum_{j=0}^{r-1} h_j}{\sum_{j=0}^{5} h_j}, \qquad
+  c,r \in \{1,\dots,5\},
+\]
+with fixed outer borders $x_0 = y_0 = 0$ and $x_6 = y_6 = L$ (Figures~\ref{fig:bitmapping} and~\ref{fig:gridweights}). Notice that because each pair sums to $0.65 + 1.35 = 2.0$, lines $x_2, x_4$ and $y_2, y_4$ sit at exact thirds ($L/3, 2L/3$), whereas $x_1, x_3, x_5$ and $y_1, y_3, y_5$ shift left or right within their respective thirds according to $\mathbf{x}_{0:6}$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_grid_weights.png}
+  \caption{Isolation of the coarse grid lines on a grayed-out \texttt{"MathArts!"} canvas: (left) $\mathbf{x}_{0:3}$ assigns strip weights $w_0\dots w_5$ whose cumulative sums position vertical lines $x_1\dots x_5$ (blue); (right) $\mathbf{x}_{3:6}$ assigns row weights $h_0\dots h_5$ whose cumulative sums position horizontal lines $y_1\dots y_5$ (red).}
+  \label{fig:gridweights}
+\end{figure}
 
 While the outer borders remain strictly orthogonal ($\theta_0 = \theta_6 = \phi_0 = \phi_6 = 0^\circ$), each internal line $c \in \{1,\dots,5\}$ (vertical) and $r \in \{1,\dots,5\}$ (horizontal) tilts independently about its midpoint:
 \[

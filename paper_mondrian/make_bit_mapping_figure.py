@@ -1,4 +1,4 @@
-"""Generate fig_bit_mapping.png: bitstream-to-canvas schematic with arrows."""
+"""Generate fig_bit_mapping.png: explicit 127-bit array with braces and arrows to the Mondrian canvas."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, ConnectionPatch
+from matplotlib.patches import Rectangle, ConnectionPatch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from mondrian_codec import encode_message_mondrian
@@ -16,49 +16,79 @@ from mondrian_codec import encode_message_mondrian
 OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures", "fig_bit_mapping.png")
 
 
+def draw_brace(ax, x0, x1, y, height, color, lw=1.6):
+    xm = 0.5 * (x0 + x1)
+    xs = [x0, x0, xm - 0.15, xm, xm + 0.15, x1, x1]
+    ys = [y, y - height * 0.55, y - height * 0.55, y - height, y - height * 0.55, y - height * 0.55, y]
+    ax.plot(xs, ys, color=color, lw=lw, solid_capstyle="round")
+
+
 def main() -> None:
     img, tx = encode_message_mondrian("MathArts!", size=512, max_slope_deg=3.5, slope_mode="data", palette_mode="extended")
-    bits_str = "".join(str(b) for b in tx)
 
-    fig = plt.figure(figsize=(12.6, 5.4), dpi=220)
-    ax_left = fig.add_axes([0.02, 0.06, 0.46, 0.86])
-    ax_right = fig.add_axes([0.55, 0.06, 0.42, 0.86])
+    fig = plt.figure(figsize=(13.0, 6.0), dpi=220)
+    # Top: horizontal 127-bit array with braces; Bottom-right: encoded canvas; Bottom-left: callout labels
+    ax_arr = fig.add_axes([0.03, 0.56, 0.94, 0.38])
+    ax_lbl = fig.add_axes([0.03, 0.04, 0.46, 0.48])
+    ax_can = fig.add_axes([0.54, 0.04, 0.43, 0.48])
 
-    ax_left.set_xlim(0, 10)
-    ax_left.set_ylim(0, 10)
-    ax_left.axis("off")
-    ax_left.set_title("Whitened BCH(127,92) Codeword  x = c ⊕ w  (127 bits)", fontsize=10.5, fontweight="bold", pad=8)
+    ax_arr.set_xlim(-0.5, 42.5)
+    ax_arr.set_ylim(-2.4, 2.2)
+    ax_arr.axis("off")
+    ax_arr.set_title("127-bit Whitened BCH Codeword Array  x[0..126]  (half-open slices; no bit overlap)", fontsize=10.5, fontweight="bold", pad=6)
 
-    blocks = [
-        (8.2, "x[0:3]  (3 bits)", "Col strip pairs (0,1), (2,3), (4,5)", bits_str[0:3], "#1c4ca3", (95, 42)),
-        (6.5, "x[3:6]  (3 bits)", "Row strip pairs (0,1), (2,3), (4,5)", bits_str[3:6], "#22a848", (42, 130)),
-        (4.8, "x[6:16] (10 bits)", "5 V + 5 H internal slopes (±3.5°)", bits_str[6:16], "#d42b23", (169, 255)),
-        (3.1, "x[16:52] (36 bits)", "Cell subdivisions (36 coarse cells)", bits_str[16:34] + "...", "#9430b0", (265, 290)),
-        (1.2, "x[52:127] (75 bits)", "25 data leaves × 3 bits (8 colors)\n(+ 46 decorative palette leaves)", bits_str[52:73] + "...", "#d98c00", (310, 395)),
+    # Represent the 127-bit array visually in 42 proportional slots with exact index ranges
+    # Groups: (x_start, width, range_str, bit_sample, color, role, target_xy)
+    groups = [
+        (0.0,  3.0, "0..2",   "".join(str(b) for b in tx[0:3]),   "#1c4ca3", "x[0:3] (3b): Vertical strip weights w0..w5 (x1..x5)", (115, 45)),
+        (3.2,  3.0, "3..5",   "".join(str(b) for b in tx[3:6]),   "#22a848", "x[3:6] (3b): Horizontal strip weights h0..h5 (y1..y5)", (45, 132)),
+        (6.4,  4.5, "6..10",  "".join(str(b) for b in tx[6:11]),  "#d42b23", "x[6:11] (5b): Vertical line angles θ1..θ5 (±3.5°)", (169, 250)),
+        (11.1, 4.5, "11..15", "".join(str(b) for b in tx[11:16]), "#b8255f", "x[11:16] (5b): Horizontal line angles φ1..φ5 (±3.5°)", (280, 175)),
+        (15.8, 6.0, "16..35", "".join(str(b) for b in tx[16:22]) + "…", "#9430b0", "x[16:36] (20b): Coarse cells 0..19 (V-split vs H-split)", (240, 110)),
+        (22.0, 5.2, "36..51", "".join(str(b) for b in tx[36:42]) + "…", "#6a4c93", "x[36:52] (16b): Coarse cells 20..35 (unsplit vs 2×2)", (325, 310)),
+        (27.4, 14.2,"52..126","".join(str(b) for b in tx[52:68]) + "…", "#d98c00", "x[52:127] (75b): 25 data leaves × 3b (8 colors; +46 deco.)", (310, 405)),
     ]
 
-    ax_right.imshow(img)
-    ax_right.set_title("Encoded Canvas: \"MathArts!\" (8-color Data-Slope)", fontsize=10.5, fontweight="bold", pad=8)
-    ax_right.axis("off")
+    ax_lbl.set_xlim(0, 10)
+    ax_lbl.set_ylim(0, 7.6)
+    ax_lbl.axis("off")
 
-    for y, label, desc, sample, col, target_xy in blocks:
-        h = 1.25 if "decorative" not in desc else 1.45
-        box = FancyBboxPatch((0.3, y - h / 2), 9.2, h, boxstyle="round,pad=0.12,rounding_size=0.18",
-                             facecolor="#f7f8fa", edgecolor=col, linewidth=2.0)
-        ax_left.add_patch(box)
-        ax_left.text(0.55, y + h * 0.18, f"{label}  —  {desc}", fontsize=8.5, fontweight="bold", color=col, va="center")
-        ax_left.text(0.55, y - h * 0.24, f"bits: {sample}", fontsize=8.0, family="monospace", color="#222222", va="center")
+    ax_can.imshow(img)
+    ax_can.set_title("Encoded Canvas: \"MathArts!\" (8-color Data-Slope)", fontsize=10.0, fontweight="bold", pad=4)
+    ax_can.axis("off")
 
-        # Arrow from right edge of left box to target feature on canvas
-        con = ConnectionPatch(
-            xyA=(9.6, y), coordsA=ax_left.transData,
-            xyB=target_xy, coordsB=ax_right.transData,
-            arrowstyle="-|>,head_length=0.6,head_width=0.35",
-            color=col, lw=1.8, alpha=0.88,
-            connectionstyle="arc3,rad=0.06",
+    for idx, (x0, w, rng_str, btxt, col, role, txy) in enumerate(groups):
+        # Draw bit-array block
+        rect = Rectangle((x0, 0.35), w, 1.0, facecolor="#f4f6f9", edgecolor=col, lw=1.8)
+        ax_arr.add_patch(rect)
+        ax_arr.text(x0 + w / 2, 1.55, f"x[{rng_str}]", ha="center", va="bottom", fontsize=8.0, fontweight="bold", color=col)
+        ax_arr.text(x0 + w / 2, 0.85, btxt, ha="center", va="center", fontsize=7.5, family="monospace", color="#222222")
+        draw_brace(ax_arr, x0 + 0.08, x0 + w - 0.08, 0.25, 0.55, col)
+
+        # Label row on bottom-left
+        yl = 6.9 - idx * 1.02
+        ax_lbl.text(0.2, yl, role, fontsize=8.3, fontweight="bold", color=col, va="center")
+
+        # Arrow from brace tip to role text
+        con_top = ConnectionPatch(
+            xyA=(x0 + w / 2, -0.35), coordsA=ax_arr.transData,
+            xyB=(0.1 + idx * 0.15, yl + 0.22), coordsB=ax_lbl.transData,
+            arrowstyle="-|>,head_length=0.45,head_width=0.25",
+            color=col, lw=1.2, alpha=0.65,
+            connectionstyle="arc3,rad=0.05",
         )
-        fig.add_artist(con)
-        ax_right.plot(target_xy[0], target_xy[1], "o", color=col, markersize=6, markeredgecolor="white", markeredgewidth=1.2)
+        fig.add_artist(con_top)
+
+        # Arrow from role text to canvas feature
+        con_can = ConnectionPatch(
+            xyA=(9.7, yl), coordsA=ax_lbl.transData,
+            xyB=txy, coordsB=ax_can.transData,
+            arrowstyle="-|>,head_length=0.55,head_width=0.32",
+            color=col, lw=1.6, alpha=0.88,
+            connectionstyle="arc3,rad=0.05",
+        )
+        fig.add_artist(con_can)
+        ax_can.plot(txy[0], txy[1], "o", color=col, markersize=5.5, markeredgecolor="white", markeredgewidth=1.1)
 
     plt.savefig(OUT_PATH, dpi=220, bbox_inches="tight")
     plt.close(fig)

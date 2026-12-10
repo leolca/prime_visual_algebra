@@ -60,7 +60,7 @@ Closely related work also exists in fiducial markers and computational art analy
 \subsection{BCH Specification and Whitening Mask}
 Let $\mathbf{m} \in \{0,1\}^{92}$ denote the BCH data input representing a UTF-8 message of $0$ to $11$ bytes (inputs exceeding $11$ bytes raise a \texttt{ValueError}): bits $\mathbf{m}_{0:4}$ encode the byte length $L_b \in [0,11]$ in big-endian MSB-first order, followed by $8L_b$ payload bits (MSB-first per byte) and $88 - 8L_b$ trailing zero bits. Encoding applies a primitive narrow-sense $\mathrm{BCH}(127,92,t=5)$ code over $\mathrm{GF}(2^7)$ defined by primitive polynomial $p(x) = x^7 + x + 1$ (\texttt{0x83}) and degree-$35$ generator polynomial $g(x)$ (\texttt{0xe11ca9b57} in $36$-bit MSB-first hexadecimal, LCM of minimal polynomials of $\alpha^1,\dots,\alpha^{10}$). Systematic division places $\mathbf{m}$ in codeword positions $\mathbf{c}_{0:92}$ and the $35$ parity bits in $\mathbf{c}_{92:127}$.
 
-To eliminate spatial color bias on short zero-padded messages, $\mathbf{c}$ is whitened via bitwise XOR with a fixed $127$-bit mask $\mathbf{w}$:
+Because the BCH encoding is systematic, short or repetitive messages leave trailing zero-padded runs in $\mathbf{c}_{0:92}$; without whitening, these zeros force upper and middle regions to become predominantly White (\texttt{00}/\texttt{000}) with uniform splits while confining colored parity regions ($\mathbf{c}_{92:127}$) to the bottom of the canvas (Figure~\ref{fig:pipeline}, left). To eliminate this spatial bias and ensure a balanced mix of White and colored leaves for white-balance estimation and Radon line tracking, $\mathbf{c}$ is whitened via bitwise XOR with a fixed $127$-bit mask $\mathbf{w}$:
 \[
   \mathbf{x} = \mathbf{c} \oplus \mathbf{w} \in \{0,1\}^{127},
 \]
@@ -70,7 +70,7 @@ constructed by concatenating the big-endian bits of $\mathrm{SHA\text{-}256}(\te
 1010010101011100011111111100101000110001000001111110010011010011\\
 101110011001100100010111000011100100110010101011111011101101001
 \end{center}
-Because Hamming distance is invariant under translation by $\mathbf{w}$, whitening preserves the exact $t=5$ error-correction radius while balancing bit statistics.
+Because Hamming distance is invariant under translation by $\mathbf{w}$ ($d_H(\mathbf{c}_1 \oplus \mathbf{w}, \mathbf{c}_2 \oplus \mathbf{w}) = d_H(\mathbf{c}_1, \mathbf{c}_2)$), whitening adds zero redundancy overhead and preserves the exact $t=5$ error-correction radius once $\mathbf{w}$ is XORed back out prior to BCH decoding.
 
 \begin{figure}[t]
   \centering

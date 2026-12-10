@@ -80,12 +80,19 @@ Because Hamming distance is invariant under translation by $\mathbf{w}$ ($d_H(\m
 \end{figure}
 
 \subsection{Coarse Asymmetric Grid, Internal Slopes, and Design Constants}
-Inside a square canvas of size $S \times S$ with outer margin $0.08S$ and inner span $L = 0.84S$, the first six bits $\mathbf{x}_{0:6}$ independently control the mid-canvas positions of the five internal vertical lines ($\mathbf{x}_{0:3}$) and five internal horizontal lines ($\mathbf{x}_{3:6}$). Specifically, for each adjacent column pair $(2i, 2i+1)$ with $i \in \{0,1,2\}$ (i.e., columns $(0,1)$, $(2,3)$, and $(4,5)$), bit $\mathbf{x}_i$ assigns strip weights $(w_{2i}, w_{2i+1}) = (0.65, 1.35)$ when $\mathbf{x}_i = 0$ and $(1.35, 0.65)$ when $\mathbf{x}_i = 1$; symmetrically, bit $\mathbf{x}_{3+i}$ assigns weights $(h_{2i}, h_{2i+1})$ to adjacent row pair $(2i, 2i+1)$. Normalizing cumulative sums over all six strips to $[0, L]$ yields mid-canvas coordinates $\{x_c\}_{c=0}^6$ and $\{y_r\}_{r=0}^6$ with fixed outer borders at $0$ and $L$.
+Inside a square canvas of size $S \times S$ with outer margin $0.08S$ and inner span $L = 0.84S$, the first six bits $\mathbf{x}_{0:6}$ independently control the mid-canvas positions of the five internal vertical lines ($\mathbf{x}_{0:3}$) and five internal horizontal lines ($\mathbf{x}_{3:6}$). Specifically, for each adjacent column pair $(2i, 2i+1)$ with $i \in \{0,1,2\}$ (i.e., columns $(0,1)$, $(2,3)$, and $(4,5)$), bit $\mathbf{x}_i$ assigns strip weights $(w_{2i}, w_{2i+1}) = (0.65, 1.35)$ when $\mathbf{x}_i = 0$ and $(1.35, 0.65)$ when $\mathbf{x}_i = 1$; symmetrically, bit $\mathbf{x}_{3+i}$ assigns weights $(h_{2i}, h_{2i+1})$ to adjacent row pair $(2i, 2i+1)$. Normalizing cumulative sums over all six strips to $[0, L]$ yields seven line coordinates $\{x_c\}_{c=0}^6$ and $\{y_r\}_{r=0}^6$, where $c,r \in \{0,6\}$ denote the fixed outer square borders at $0$ and $L$, and $c,r \in \{1,\dots,5\}$ denote the five internal dividing lines (Figure~\ref{fig:bitmapping}).
 
-Each internal line $c \in \{1,\dots,5\}$ (vertical) and $r \in \{1,\dots,5\}$ (horizontal) tilts independently about its midpoint:
+While the outer borders remain strictly orthogonal ($\theta_0 = \theta_6 = \phi_0 = \phi_6 = 0^\circ$), each internal line $c \in \{1,\dots,5\}$ (vertical) and $r \in \{1,\dots,5\}$ (horizontal) tilts independently about its midpoint:
 \[
   \Delta x = \frac{L}{2}\tan\theta_c, \qquad \Delta y = \frac{L}{2}\tan\phi_r.
 \]
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_bit_mapping.png}
+  \caption{Bit-to-canvas mapping for \texttt{"MathArts!"} ($8$-color data-slope mode): arrows link each slice of the $127$-bit whitened codeword $\mathbf{x}$ (left) to the corresponding structural or chromatic element it controls on the Mondrian canvas (right).}
+  \label{fig:bitmapping}
+\end{figure}
 We evaluate three internal slope regimes (Figure~\ref{fig:modes}), using PRNG seed $2026$:
 \begin{itemize}
   \item \textbf{Continuous skew:} $\theta_{1:5}, \phi_{1:5}$ sampled uniformly from $[-4.5^\circ, +4.5^\circ]$ via \texttt{default\_rng(2026)} (or \texttt{mulberry32(2026)}).

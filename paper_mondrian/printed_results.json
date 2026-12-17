@@ -1,0 +1,660 @@
+[
+  {
+    "file": "IMG_20261217_114910.jpg",
+    "size": "3000x4000",
+    "num_quads": 7,
+    "decoded": [
+      {
+        "msg": "Olá!",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 0,
+        "side_px": 662.0
+      },
+      {
+        "msg": "Mathematics",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 0,
+        "side_px": 671.3
+      },
+      {
+        "msg": "Olá! ★",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 0,
+        "side_px": 678.5
+      },
+      {
+        "msg": "",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 0,
+        "side_px": 671.1
+      },
+      {
+        "msg": "AAAAAAAAA",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 0,
+        "side_px": 691.3
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114915.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "Olá!",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 270,
+        "side_px": 883.4
+      },
+      {
+        "msg": "Olá! ★",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 746.5
+      },
+      {
+        "msg": "WŌ�",
+        "valid_gt": false,
+        "errs": 5,
+        "rot_deg": 180,
+        "side_px": 734.9
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114918.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "Olá!",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 726.9
+      },
+      {
+        "msg": "Mathematics",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 702.1
+      },
+      {
+        "msg": "Olá! ★",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 270,
+        "side_px": 904.8
+      },
+      {
+        "msg": "AAAAAAAAA",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 873.4
+      },
+      {
+        "msg": "",
+        "valid_gt": true,
+        "errs": 5,
+        "rot_deg": 270,
+        "side_px": 677.8
+      },
+      {
+        "msg": "Math",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 809.8
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114921.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "Olá!",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 905.1
+      },
+      {
+        "msg": "Mathematics",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 750.8
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114925.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "Mathematics",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 826.5
+      },
+      {
+        "msg": "Olá!",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 733.2
+      },
+      {
+        "msg": "Olá! ★",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 747.8
+      },
+      {
+        "msg": "",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 270,
+        "side_px": 912.2
+      },
+      {
+        "msg": "AAAAAAAAA",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 858.9
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114932.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "Olá!",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 893.3
+      },
+      {
+        "msg": "Mathematics",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 270,
+        "side_px": 868.4
+      },
+      {
+        "msg": "Olá! ★",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 270,
+        "side_px": 921.7
+      },
+      {
+        "msg": "",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 826.8
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114943.jpg",
+    "size": "3000x4000",
+    "num_quads": 7,
+    "decoded": [
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 0,
+        "side_px": 574.2
+      },
+      {
+        "msg": "LhOLnd",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 0,
+        "side_px": 565.1
+      },
+      {
+        "msg": "xP3@vL8*mQ1",
+        "valid_gt": true,
+        "errs": 5,
+        "rot_deg": 0,
+        "side_px": 577.6
+      },
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 5,
+        "rot_deg": 0,
+        "side_px": 559.2
+      },
+      {
+        "msg": "�M��\u0012��o�q",
+        "valid_gt": false,
+        "errs": 5,
+        "rot_deg": 180,
+        "side_px": 577.6
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114947.jpg",
+    "size": "3000x4000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 0,
+        "side_px": 655.4
+      },
+      {
+        "msg": "LhOLnd",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 0,
+        "side_px": 629.9
+      },
+      {
+        "msg": "xP3@vL8*mQ1",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 0,
+        "side_px": 791.0
+      },
+      {
+        "msg": "M5B!o",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 0,
+        "side_px": 760.0
+      },
+      {
+        "msg": "Mondrian026",
+        "valid_gt": true,
+        "errs": 4,
+        "rot_deg": 0,
+        "side_px": 709.1
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114950.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 270,
+        "side_px": 769.1
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114953.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 0,
+        "rot_deg": 270,
+        "side_px": 834.1
+      },
+      {
+        "msg": "LhOLnd",
+        "valid_gt": true,
+        "errs": 4,
+        "rot_deg": 270,
+        "side_px": 673.0
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_114956.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 672.2
+      },
+      {
+        "msg": "LhOLnd",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 746.2
+      },
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 811.9
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_115001.jpg",
+    "size": "4000x3000",
+    "num_quads": 6,
+    "decoded": [
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 840.9
+      },
+      {
+        "msg": "LhOLnd",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 825.9
+      },
+      {
+        "msg": "xP3@vL8*mQ1",
+        "valid_gt": true,
+        "errs": 5,
+        "rot_deg": 270,
+        "side_px": 862.5
+      },
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 788.5
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_115010.jpg",
+    "size": "4000x3000",
+    "num_quads": 13,
+    "decoded": [
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 362.5
+      },
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 358.4
+      },
+      {
+        "msg": "Mondrian026",
+        "valid_gt": true,
+        "errs": 5,
+        "rot_deg": 270,
+        "side_px": 359.2
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_115017.jpg",
+    "size": "4000x3000",
+    "num_quads": 13,
+    "decoded": [
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 485.8
+      },
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 5,
+        "rot_deg": 270,
+        "side_px": 495.8
+      },
+      {
+        "msg": "Mondrian026",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 493.4
+      },
+      {
+        "msg": "AAAAAAAAA",
+        "valid_gt": true,
+        "errs": 4,
+        "rot_deg": 270,
+        "side_px": 477.6
+      },
+      {
+        "msg": "",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 466.8
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_115022.jpg",
+    "size": "4000x3000",
+    "num_quads": 12,
+    "decoded": [
+      {
+        "msg": "Mondrian026",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 577.8
+      },
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 5,
+        "rot_deg": 270,
+        "side_px": 592.5
+      },
+      {
+        "msg": "xP3@vL8*mQ1",
+        "valid_gt": true,
+        "errs": 4,
+        "rot_deg": 270,
+        "side_px": 673.5
+      },
+      {
+        "msg": "�\u0005䣑Q�\u001f\u000fJa",
+        "valid_gt": false,
+        "errs": 5,
+        "rot_deg": 90,
+        "side_px": 507.7
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_115025.jpg",
+    "size": "4000x3000",
+    "num_quads": 12,
+    "decoded": [
+      {
+        "msg": "M5B!o",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 608.5
+      },
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 611.4
+      },
+      {
+        "msg": "���\u0011Jɨ�Q�",
+        "valid_gt": false,
+        "errs": 5,
+        "rot_deg": 90,
+        "side_px": 556.8
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_115029.jpg",
+    "size": "4000x3000",
+    "num_quads": 12,
+    "decoded": [
+      {
+        "msg": "M5B!o",
+        "valid_gt": true,
+        "errs": 1,
+        "rot_deg": 270,
+        "side_px": 609.5
+      },
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 545.6
+      },
+      {
+        "msg": "7q#K9!z2",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 630.9
+      },
+      {
+        "msg": "Mondrian026",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 560.3
+      },
+      {
+        "msg": "AAAAAAAAA",
+        "valid_gt": true,
+        "errs": 4,
+        "rot_deg": 270,
+        "side_px": 488.1
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_115034.jpg",
+    "size": "4000x3000",
+    "num_quads": 12,
+    "decoded": [
+      {
+        "msg": "Mondrian026",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 594.2
+      },
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 575.4
+      },
+      {
+        "msg": "AAAAAAAAA",
+        "valid_gt": true,
+        "errs": 4,
+        "rot_deg": 270,
+        "side_px": 597.8
+      },
+      {
+        "msg": "M5B!o",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 534.9
+      }
+    ]
+  },
+  {
+    "file": "IMG_20261217_115040.jpg",
+    "size": "4000x3000",
+    "num_quads": 12,
+    "decoded": [
+      {
+        "msg": "���\u0011Jɨ�Q�",
+        "valid_gt": false,
+        "errs": 5,
+        "rot_deg": 90,
+        "side_px": 619.2
+      },
+      {
+        "msg": "Mondrian026",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 624.2
+      },
+      {
+        "msg": "M5B!o",
+        "valid_gt": true,
+        "errs": 2,
+        "rot_deg": 270,
+        "side_px": 599.3
+      },
+      {
+        "msg": "MathArts!",
+        "valid_gt": true,
+        "errs": 3,
+        "rot_deg": 270,
+        "side_px": 601.7
+      },
+      {
+        "msg": "AAAAAAAAA",
+        "valid_gt": true,
+        "errs": 5,
+        "rot_deg": 270,
+        "side_px": 590.9
+      },
+      {
+        "msg": "",
+        "valid_gt": true,
+        "errs": 4,
+        "rot_deg": 270,
+        "side_px": 565.3
+      }
+    ]
+  }
+]
